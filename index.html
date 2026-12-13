@@ -80,12 +80,16 @@ dialog[open]{animation:up .25s ease-out}
 .sheet-head{position:sticky;top:0;background:var(--bg);display:flex;justify-content:space-between;align-items:center;gap:.5rem;padding:.75rem 1rem;z-index:2;border-bottom:1px solid var(--line)}
 .sheet-body{padding:1rem}
 label{display:block;font-size:.875rem;color:var(--muted);min-width:0}
-input[type=text],select{width:100%;min-height:44px;background:var(--field);color:var(--text);border:1px solid transparent;border-radius:10px;padding:0 .75rem;margin-top:.2rem}
+input[type=text],input[type=password],select{width:100%;min-height:44px;background:var(--field);color:var(--text);border:1px solid transparent;border-radius:10px;padding:0 .75rem;margin-top:.2rem}
 input[aria-invalid="true"]{border-color:var(--bad);background:var(--bad-bg)}
 input[type=range]{width:100%;min-height:44px;accent-color:var(--fill)}
 .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5rem,1fr));gap:.6rem;margin-top:.6rem}
 .scores{display:grid;grid-template-columns:repeat(auto-fit,minmax(7rem,1fr));gap:.6rem;margin-top:.6rem;border-top:1px solid var(--line);padding-top:.6rem}
-#confirm{width:min(24rem,calc(100vw - 2rem))}
+#confirm,#gate{width:min(24rem,calc(100vw - 2rem))}
+#gate .row{justify-content:flex-end;margin-top:.5rem}
+#gate label{margin-top:.6rem}
+input[readonly]{color:var(--muted)}
+.wide{width:100%}
 #confirm .row{justify-content:flex-end}
 .head-actions{display:flex;gap:.5rem;flex-wrap:wrap;justify-content:flex-end}
 [hidden]{display:none!important}
@@ -136,6 +140,17 @@ input[type=range]{width:100%;min-height:44px;accent-color:var(--fill)}
     <button class="primary" id="btnDone">تم</button>
   </div>
   <div class="sheet-body" id="sheetBody"></div>
+</dialog>
+
+<dialog id="gate" aria-labelledby="gateTitle">
+  <form class="sheet-body" id="gateForm">
+    <h3 id="gateTitle"></h3>
+    <p class="muted" id="gateHint"></p>
+    <label>باسورد الآدمن<input type="password" id="pass1" autocomplete="off" required></label>
+    <label id="pass2Wrap">أعد كتابته<input type="password" id="pass2" autocomplete="off"></label>
+    <div class="err" id="gateErr" role="alert"></div>
+    <div class="row"><button type="button" id="gateCancel">إلغاء</button><button class="primary" id="gateOk">دخول</button></div>
+  </form>
 </dialog>
 
 <dialog id="confirm" aria-labelledby="confirmText">
@@ -326,7 +341,11 @@ const FIREBASE = {apiKey:'AIzaSyAIDUWF3fVOsH_n7PSBLGMsHoCqFU_CBbk', authDomain:'
   projectId:'moaddali-2c8fc', appId:'1:818804264210:web:cd3c359a4550daa623f7cb'};
 const FB_SDK = 'https://www.gstatic.com/firebasejs/13.5.0/';
 let web = null, account = null, stopListening = null, accountNote = '';
-const PRIVACY = 'المستخدمين الثانين ما يشوفون درجاتك. صاحب الموقع يقدر يشوف البيانات المحفوظة بالحسابات من لوحة التحكم.';
+const PRIVACY = 'المستخدمين الثانين ما يشوفون درجاتك. مدير الموقع يقدر يشوف حسابك ودرجاتك.';
+/* صلاحية الآدمن تقررها قواعد السيرفر، مو الصفحة */
+let isAdmin = false, hasKey = false, catalog = [], stopCatalog = null;
+/* على الموقع: المواد تنضاف من القائمة فقط، إلا الآدمن */
+const restricted = () => !hosted && location.protocol.startsWith('http') && !isAdmin;
 let ready = false, cloudDoc = null, lastJson = '', writing = false, dirty = false, saveTimer = null;
 let saveError = false, loadNote = '', downloads = null;
 
@@ -352,7 +371,7 @@ function showSync(){
   drawAccount();
   $('btnAccount').hidden = !(web && !account);
   $('sync').textContent = !ready ? '' : saveError ? '! ما انحفظ آخر تغيير' : accountNote ? accountNote
-    : !cloudDoc ? (web ? 'محفوظ بهذا المتصفح فقط. سجّل دخولك حتى تنحفظ بحسابك.' : 'محفوظ بهذا المتصفح فقط')
+    : !cloudDoc ? (web ? 'محفوظ بهذا المتصفح فقط. سجّل دخولك حتى تنحفظ بحسابك. مدير الموقع يقدر يشوف الحسابات.' : 'محفوظ بهذا المتصفح فقط')
     : (dirty || writing) ? 'جاري الحفظ…' : `✓ محفوظ بحسابك${account ? ' ' + account.email : ''}، ويظهر على كل أجهزتك`;
 }
 function loadLocal(){
@@ -401,7 +420,11 @@ function onRemote(snap){
   const first = !ready;
   ready = true; loadNote = ''; render();
   if (editing){ if (current()) drawSheet(); else $('sheet').close(); }
-  if (first && account) offerGuest(snap.exists);
+  if (first && account){
+    const hasData = snap.exists && state.subjects.length > 0;
+    if (!snap.exists || !snap.data().email){ lastJson = ''; save(); flush(); }
+    offerGuest(hasData);
+  }
 }
 
 /* مواد محفوظة بالمتصفح بدون حساب: تنتقل للحساب أو تنمسح، بموافقة */
@@ -416,7 +439,9 @@ async function offerGuest(cloudExists){
     if (JSON.stringify(guest) === lastJson || await ask(`حسابك بيه درجات محفوظة. وبهذا المتصفح ${what} بدون حساب، يشوفها أي واحد يفتح الموقع هنا. تمسحها من المتصفح؟`, 'امسحها'))
       localStorage.removeItem(KEY);
   } else if (await ask(`بهذا المتصفح ${what} بدون حساب. تنقلها لحسابك ${who.email}؟`, 'انقلها') && account === who){
-    state = guest; save(); render(); await flush();
+    const profile = Object.values(guest.profile).some(Boolean) ? guest.profile : state.profile;
+    state = guest; state.profile = profile; save(); render();
+    for (let i=0; i<60 && account === who && (writing || dirty) && !saveError; i++){ await flush(); await new Promise(r=>setTimeout(r,100)); }
     /* ما تنمسح من المتصفح إلا بعد ما يأكد السيرفر */
     if (account === who && !dirty && !writing && !saveError) localStorage.removeItem(KEY);
   }
@@ -427,12 +452,24 @@ function useAccount(user){
   stopListening?.(); stopListening = null;
   clearTimeout(saveTimer); writing = dirty = saveError = false; lastJson = ''; loadNote = accountNote = '';
   account = user; cloudDoc = null; state = blank();
+  stopCatalog?.(); stopCatalog = null; catalog = []; isAdmin = hasKey = false;
+  users = viewing = null; $('sheetBody').innerHTML = '';
   if ($('sheet').open) $('sheet').close();
   if ($('confirm').open) $('confirm').close();
   if (!user){ loadLocal(); ready = true; render(); showSync(); return; }
   ready = false;
   const ref = web.fs.doc(web.db, 'users', user.uid);
-  cloudDoc = {set: data => web.fs.setDoc(ref, data)};
+  cloudDoc = {set: data => web.fs.setDoc(ref, {...data, email:user.email, name:user.displayName || '', updatedAt:web.fs.serverTimestamp()})};
+  stopCatalog = web.fs.onSnapshot(web.fs.doc(web.db, 'catalog', 'subjects'), snap => {
+    catalog = cleanCatalog(snap.data()?.list);
+    if ($('sheet').open && $('sheet').dataset.view === 'picker') openPicker();
+  }, () => {});
+  /* القراءة تنجح للآدمن بس؛ غيره يترفض وما يشوف أي شي */
+  web.fs.getDoc(web.fs.doc(web.db, 'adminOnly', 'state')).then(snap => {
+    if (account !== user) return;
+    isAdmin = true; hasKey = snap.exists(); render();
+    if ($('sheet').open && $('sheet').dataset.view === 'profile') openProfile();
+  }, () => {});
   stopListening = web.fs.onSnapshot(ref, {includeMetadataChanges:true},
     snap => onRemote({exists:snap.exists(), data:()=>snap.data(), metadata:snap.metadata}),
     () => { ready = false; loadNote = 'ما وصلنا لحسابك. تأكد من الإنترنت وأعد فتح الصفحة.'; render(); showSync(); });
@@ -468,6 +505,7 @@ function signIn(){
 async function signOut(){
   await Promise.race([flush(), new Promise(r=>setTimeout(r, 4000))]);
   if ((dirty || writing) && !await ask('آخر تغيير ما انرفع لحسابك بعد. إذا طلعت هسه يضيع.', 'اطلع')) return;
+  await lockAdmin();
   await web.au.signOut(web.auth);
 }
 async function initStore(){
@@ -539,18 +577,18 @@ function ruler(sa, gained, set, needPass){
   </div>`;
 }
 
-function chip(x){
-  if (x.status==='passed') return x.total >= state.settings.target ? '<span class="chip ok">✓ ناجح</span>' : `<span class="chip warn">✓ ناجح، تحت ${fmt(state.settings.target)}</span>`;
+function chip(x, set=state.settings){
+  if (x.status==='passed') return x.total >= set.target ? '<span class="chip ok">✓ ناجح</span>' : `<span class="chip warn">✓ ناجح، تحت ${fmt(set.target)}</span>`;
   if (x.status==='second') return '<span class="chip bad">! دور ثاني</span>';
   if (x.status==='failed') return '<span class="chip bad">✕ راسب</span>';
   return '<span class="chip info">… بانتظار النهائي</span>';
 }
 const needText = (need) => need <= 0 ? 'مضمون' : need > FINAL_MAX ? 'غير ممكن' : `${up(need)} من 70`;
 
-function stats(s, x){
+function stats(s, x, set=state.settings){
   const sa = x.sa.complete || x.sa.max===x.sa.min ? fmt(x.sa.min) : `${fmt(x.sa.min)} إلى ${fmt(x.sa.max)}`;
   let two, three;
-  if (x.status==='pending'){ two=['تحتاج حتى تنجح', needText(x.needPass)]; three=[`حتى توصل ${fmt(state.settings.target)}`, needText(x.needTarget)]; }
+  if (x.status==='pending'){ two=['تحتاج حتى تنجح', needText(x.needPass)]; three=[`حتى توصل ${fmt(set.target)}`, needText(x.needTarget)]; }
   else if (x.status==='second'){ two=['الدرجة الحالية', fmt(x.total)]; three=['تحتاج بالدور الثاني', needText(x.needPass)]; }
   else { two=['النهائي', fmt(x.used)+' من 70']; three=['الدرجة الكلية', fmt(x.total)+' من 100']; }
   return `<dl class="stats num">
@@ -574,7 +612,7 @@ function renderOverview(o){
       <p class="muted">أضف كل مواد الكورسين، حتى لو ما امتحنتها بعد، حتى تكون خطة المعدل دقيقة.</p>
       <div class="row" style="justify-content:flex-start">
         <button class="primary" data-act="add">إضافة مادة</button>
-        <button class="plain" data-act="sample">عرض مثال</button>
+        ${restricted() ? '' : '<button class="plain" data-act="sample">عرض مثال</button>'}
       </div></div>`;
     return;
   }
@@ -701,7 +739,7 @@ const describe = c => `${c.n===1 ? 'امتحان واحد من ' + fmt(c.max) : 
 const options = (list, sel) => list.map(([v,t])=>`<option value="${v}" ${v===sel?'selected':''}>${t}</option>`).join('');
 
 function openSubject(id){
-  editing = id; drawSheet();
+  editing = id; $('sheet').dataset.view = ''; drawSheet();
   if (!$('sheet').open) $('sheet').showModal();
   $('sheet').scrollTop = 0;
 }
@@ -724,7 +762,7 @@ function drawSheet(){
 
   $('sheetBody').innerHTML = `
     <div class="card">
-      ${field('اسم المادة','name',s.name)}
+      ${field('اسم المادة','name',s.name, restricted() ? 'readonly' : '')}
       <div style="margin-top:.6rem">${field('اسم الأستاذ','teacher',s.teacher)}</div>
       <div class="fields">
         ${numField('عدد الوحدات','units',s.units,0.5,20)}
@@ -823,6 +861,7 @@ const PROFILE_FIELDS = [['name','الاسم',''], ['stage','المرحلة ال�
 function openProfile(){
   editing = null;
   const p = state.profile;
+  $('sheet').dataset.view = 'profile';
   $('sheetTitle').textContent = 'الملف الشخصي';
   $('sheetBody').innerHTML = `<div class="card center"><div id="sheetAvatar">${avatar(96)}</div>
       <div class="row" style="justify-content:center"><button data-act="pickPhoto">تغيير الصورة</button>
@@ -831,7 +870,8 @@ function openProfile(){
     <div class="card"><div class="fields" style="margin-top:0">${PROFILE_FIELDS.map(([key,label,hint])=>
       `<label>${label}<input type="text" maxlength="60" data-profile="${key}" value="${esc(p[key])}" placeholder="${esc(key==='name' ? account?.displayName || '' : hint)}"></label>`).join('')}</div></div>
     ${web ? `<div class="card"><p style="margin-top:0;overflow-wrap:anywhere">${account ? 'دخلت بحساب ' + esc(account.email) + '.' : 'سجّل دخولك بحساب Google حتى تنحفظ درجاتك وتظهر على كل أجهزتك.'} ${PRIVACY}</p>
-      <div class="row" style="justify-content:flex-start">${account ? '<button data-act="switch">تبديل الحساب</button><button class="danger" data-act="signout">تسجيل الخروج</button>' : '<button data-act="signin">تسجيل الدخول</button>'}</div></div>` : ''}`;
+      <div class="row" style="justify-content:flex-start">${account ? '<button data-act="switch">تبديل الحساب</button><button class="danger" data-act="signout">تسجيل الخروج</button>' : '<button data-act="signin">تسجيل الدخول</button>'}</div></div>` : ''}
+    ${isAdmin ? '<button class="primary wide" data-act="admin">حساب الآدمن</button>' : ''}`;
   if (!$('sheet').open) $('sheet').showModal();
 }
 async function setPhoto(file){
@@ -844,9 +884,168 @@ async function setPhoto(file){
   } catch(e){ $('err').textContent = 'هذي مو صورة أقدر أقراها. جرّب JPG أو PNG.'; }
 }
 
+/* ---------- قائمة المواد المشتركة ---------- */
+function cleanCatalog(list){
+  const text = v => String(v ?? '').slice(0,80);
+  return (Array.isArray(list) ? list : []).slice(0,200).map(e => ({
+    id: /^[a-z0-9]{1,12}$/.test(e?.id) ? e.id : uid(), name:text(e?.name), teacher:text(e?.teacher),
+    course: e?.course === 2 ? 2 : 1, units: typeof e?.units === 'number' && e.units >= .5 && e.units <= 20 ? e.units : 2,
+  })).filter(e => e.name.trim());
+}
+function openPicker(){
+  editing = null;
+  $('sheet').dataset.view = 'picker';
+  $('sheetTitle').textContent = 'إضافة مادة إلى ' + COURSE[course];
+  const chosen = $('pick')?.value;
+  const taken = new Set(state.subjects.filter(x=>x.course===course).map(x=>x.name));
+  const list = catalog.filter(e => e.course === course && !taken.has(e.name));
+  const custom = isAdmin ? '<button data-act="custom" class="wide">مادة جديدة مو بالقائمة</button>' : '';
+  let body;
+  if (!account) body = web
+    ? '<div class="card"><p style="margin-top:0">سجّل دخولك بحساب Google حتى تختار موادك من القائمة.</p><button class="primary" data-act="signin">تسجيل الدخول</button></div>'
+    : '<div class="card"><p style="margin:0">خدمة الحساب بعدها ما اشتغلت. تأكد من الإنترنت وحدّث الصفحة.</p></div>';
+  else if (!list.length) body = `<div class="card"><p style="margin:0">${catalog.some(e=>e.course===course) ? 'ضفت كل مواد هذا الكورس.' : 'ماكو مواد لهذا الكورس بالقائمة بعد. مدير الموقع هو اللي يضيفها.'}</p></div>` + custom;
+  else body = `<div class="card"><label>المادة<select id="pick">${list.map(e=>`<option value="${e.id}" ${e.id===chosen?'selected':''}>${esc(e.name)}</option>`).join('')}</select></label>
+      <label class="row pick" style="margin-top:.6rem"><input type="checkbox" id="pickTeacher" checked><span class="grow" id="pickTeacherName"></span></label></div>
+      <button class="primary wide" data-act="take" style="margin-bottom:.5rem">إضافة المادة</button>` + custom;
+  $('sheetBody').innerHTML = body;
+  showTeacher();
+  if (!$('sheet').open) $('sheet').showModal();
+}
+function showTeacher(){
+  const e = catalog.find(x => x.id === $('pick')?.value); if (!e) return;
+  $('pickTeacher').closest('label').hidden = !e.teacher;
+  $('pickTeacherName').textContent = 'أضف اسم الأستاذ: ' + e.teacher;
+}
+function createSubject(extra){
+  const last = state.subjects[state.subjects.length-1];
+  const s = subject('مادة جديدة', course);
+  if (last) s.comps = last.comps.map(c=>({...c, id:uid(), scores:[]}));
+  Object.assign(s, extra);
+  state.subjects.push(s); save(); render(); openSubject(s.id);
+  if (!extra){ const name = document.querySelector('[data-path="name"]'); name.focus(); name.select(); }
+}
+
+/* ---------- الآدمن ---------- */
+let users = null, viewing = null;
+const adminRef = (col, id) => web.fs.doc(web.db, col, id);
+async function hashPass(p){
+  const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('moaddali-admin:' + account.uid + ':' + p));
+  return [...new Uint8Array(bytes)].map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+function openGate(){
+  $('gateTitle').textContent = hasKey ? 'حساب الآدمن' : 'اختر باسورد الآدمن';
+  $('gateHint').textContent = hasKey ? 'اكتب الباسورد الثاني.' : 'باسورد ثاني غير حساب Google، على الأقل 8 أحرف. احفظه عندك.';
+  $('pass2Wrap').hidden = hasKey;
+  $('pass1').value = $('pass2').value = ''; $('gateErr').textContent = '';
+  $('gate').showModal(); $('pass1').focus();
+}
+async function enterAdmin(){
+  const p = $('pass1').value, err = $('gateErr');
+  if (!hasKey && p.length < 8){ err.textContent = 'على الأقل 8 أحرف.'; return; }
+  if (!hasKey && p !== $('pass2').value){ err.textContent = 'الباسوردين مو متطابقين.'; return; }
+  err.textContent = ''; $('gateOk').disabled = true;
+  try {
+    const hash = await hashPass(p);
+    if (!hasKey){
+      const batch = web.fs.writeBatch(web.db);
+      batch.set(adminRef('adminSecret','key'), {hash});
+      batch.set(adminRef('adminOnly','state'), {at:web.fs.serverTimestamp()});
+      await batch.commit(); hasKey = true;
+    }
+    /* السيرفر يقبل الجلسة فقط إذا الباسورد صحيح */
+    await web.fs.setDoc(adminRef('adminSessions', account.uid), {hash, at:web.fs.serverTimestamp()});
+    $('gate').close(); openAdmin();
+  } catch(e){ err.textContent = e.code === 'permission-denied' ? 'الباسورد غلط.' : 'ما وصلنا للسيرفر. تأكد من الإنترنت.'; }
+  $('gateOk').disabled = false;
+}
+async function lockAdmin(){
+  users = viewing = null;
+  if (isAdmin && account) await web.fs.deleteDoc(adminRef('adminSessions', account.uid)).catch(()=>{});
+}
+function adminNote(text){ const el = $('adminErr'); if (el) el.textContent = text; }
+async function writeCatalog(list){
+  try { await web.fs.setDoc(adminRef('catalog','subjects'), {list}); catalog = list; drawAdmin(); }
+  catch(e){ adminNote(e.code === 'permission-denied' ? 'انتهت جلسة الآدمن. سدّ النافذة وادخل من جديد.' : 'ما انحفظ. تأكد من الإنترنت.'); }
+}
+/* مواد حسابي اللي مو بالقائمة بعد */
+const missingMine = () => state.subjects.filter(x => !catalog.some(e => e.name === x.name && e.course === x.course))
+  .map(x => ({id:x.id, name:x.name, teacher:x.teacher, course:x.course, units:x.units}));
+async function openAdmin(){
+  editing = viewing = null;
+  $('sheet').dataset.view = 'admin';
+  $('sheetTitle').textContent = 'لوحة الآدمن';
+  $('sheetBody').innerHTML = '<div class="card">جاري التحميل…</div>';
+  if (!$('sheet').open) $('sheet').showModal();
+  try {
+    const [all, list] = await Promise.all([web.fs.getDocs(web.fs.collection(web.db, 'users')), web.fs.getDoc(adminRef('catalog','subjects'))]);
+    users = all.docs.map(d => {
+      const raw = d.data(); let data = null;
+      try { data = sanitize(JSON.parse(raw.json)); } catch(e){}
+      return {uid:d.id, email:String(raw.email || ''), name:String(raw.name || ''), data};
+    });
+    catalog = cleanCatalog(list.data()?.list);
+    /* أول مرة: مواد حسابي هي بداية القائمة */
+    if (!list.exists() && state.subjects.length) await writeCatalog(cleanCatalog(missingMine()));
+    drawAdmin();
+  } catch(e){
+    if ($('sheet').dataset.view === 'admin') $('sheetBody').innerHTML = '<div class="card">ما انقرأت البيانات. سدّ النافذة وادخل من جديد.</div>';
+  }
+}
+const titleOf = u => u.data?.profile.name.trim() || u.name || u.email || 'حساب بدون اسم';
+function face(u, size){
+  const src = u.data?.profile.photo;
+  return src ? `<img class="avatar" style="--s:${size}px" src="${esc(src)}" alt="">`
+    : `<span class="avatar" style="--s:${size}px" aria-hidden="true">${esc([...titleOf(u)][0])}</span>`;
+}
+function drawAdmin(){
+  if ($('sheet').dataset.view !== 'admin' || !users) return;
+  if (viewing) return drawUser(users.find(u => u.uid === viewing));
+  const people = users.map(u => {
+    const n = u.data?.subjects.length ?? 0, avg = n ? overall(u.data.subjects, u.data.settings).average : null;
+    return `<button class="subject card" data-user="${esc(u.uid)}">
+      <span class="row" style="justify-content:flex-start">${face(u,40)}<span class="name"><bdi>${esc(titleOf(u))}</bdi></span></span>
+      <span class="muted" style="display:block;overflow-wrap:anywhere">${esc(u.email)}</span>
+      <span class="muted num">${n} من المواد · المعدل ${avg === null ? '—' : fmt(avg)}</span></button>`;
+  }).join('');
+  $('sheetBody').innerHTML = `<div class="err" id="adminErr" role="alert"></div>
+    <h2 style="margin-top:0">الحسابات (${users.length})</h2>${people}
+    <h2>قائمة المواد (${catalog.length})</h2>
+    <div class="card">${catalog.map(e => `<div class="plan-row" style="align-items:center"><span><bdi>${esc(e.name)}</bdi><br>
+        <span class="muted"><bdi>${esc(e.teacher || 'بدون أستاذ')}</bdi> · ${COURSE[e.course]} · ${fmt(e.units)} وحدات</span></span>
+        <button class="danger" data-catdel="${e.id}">حذف</button></div>`).join('') || '<p class="muted" style="margin:0">القائمة فارغة.</p>'}
+      ${missingMine().length ? '<button data-act="catMine" class="wide" style="margin-top:.6rem">أضف موادي الحالية للقائمة</button>' : ''}</div>
+    <div class="card"><h3>إضافة مادة للقائمة</h3>
+      <div class="fields"><label>اسم المادة<input type="text" id="catName" maxlength="80"></label>
+        <label>اسم الأستاذ (اختياري)<input type="text" id="catTeacher" maxlength="80"></label>
+        <label>الكورس<select id="catCourse">${options([[1,COURSE[1]],[2,COURSE[2]]], course)}</select></label>
+        <label>عدد الوحدات<input type="text" id="catUnits" inputmode="decimal" value="2"></label></div>
+      <button class="primary wide" data-act="catAdd" style="margin-top:.6rem">أضف للقائمة</button></div>`;
+}
+function drawUser(u){
+  if (!u){ viewing = null; return drawAdmin(); }
+  const back = '<button data-act="back" style="margin-bottom:.75rem">رجوع للحسابات</button>';
+  if (!u.data){ $('sheetBody').innerHTML = back + '<div class="card">بيانات هذا الحساب ما انقرأت.</div>'; return; }
+  const set = u.data.settings, o = overall(u.data.subjects, set), p = u.data.profile;
+  const line = [p.stage, p.college, p.dept, p.university, p.year].filter(x=>x.trim()).join(' · ');
+  const scores = x => x.s.mode !== 'detail' ? '' : x.s.comps.map(c => {
+    const got = c.scores.map(v => v === null ? '—' : fmt(v)).join('، ');
+    return `<div class="muted num"><bdi>${esc(c.name)}</bdi>: ${got} (من ${fmt(c.max)})</div>`;
+  }).join('');
+  $('sheetBody').innerHTML = back + `<div class="card center">${face(u,72)}<strong><bdi>${esc(titleOf(u))}</bdi></strong>
+      <span class="muted" style="overflow-wrap:anywhere">${esc(u.email)}</span>${line ? `<span class="muted">${esc(line)}</span>` : ''}
+      <span class="num">المعدل: <strong>${o.average === null ? '—' : fmt(o.average)}</strong></span></div>`
+    + (o.all.map(x => `<div class="card"><div class="row"><h3><bdi>${esc(x.s.name)}</bdi></h3>${chip(x, set)}</div>
+      <p class="muted" style="margin:.25rem 0 .5rem">${x.s.teacher ? `<bdi>${esc(x.s.teacher)}</bdi> · ` : ''}${COURSE[x.s.course]} · ${fmt(x.s.units)} وحدات</p>
+      ${stats(x.s, x, set)}${scores(x)}
+      ${x.s.second !== null ? `<div class="muted num">النهائي الأول ${fmt(x.s.final ?? 0)}، والدور الثاني ${fmt(x.s.second)}</div>` : ''}</div>`).join('')
+      || '<div class="card">ما ضاف أي مادة بعد.</div>');
+}
+
 /* ---------- الإعدادات ---------- */
 function openSettings(){
   editing = null;
+  $('sheet').dataset.view = '';
   const set = state.settings;
   $('sheetTitle').textContent = 'الإعدادات';
   $('sheetBody').innerHTML = `<div class="card rows">
@@ -888,11 +1087,7 @@ async function importData(file){
 
 /* ---------- الأحداث ---------- */
 function addSubject(){
-  const last = state.subjects[state.subjects.length-1];
-  const s = subject('مادة جديدة', course);
-  if (last) s.comps = last.comps.map(c=>({...c, id:uid(), scores:[]}));
-  state.subjects.push(s); save(); render(); openSubject(s.id);
-  const name = document.querySelector('[data-path="name"]'); name.focus(); name.select();
+  if (restricted() || (web && account)) openPicker(); else createSubject();
 }
 
 document.addEventListener('click', async e=>{
@@ -900,6 +1095,27 @@ document.addEventListener('click', async e=>{
   const d = b.dataset, s = editing && current();
   if (b.id==='btnSettings') openSettings();
   else if (b.id==='btnProfile') openProfile();
+  else if (d.act==='custom') createSubject();
+  else if (d.act==='take'){
+    const pick = catalog.find(x => x.id === $('pick').value);
+    if (pick) createSubject({name:pick.name, teacher:$('pickTeacher').checked ? pick.teacher : '', units:pick.units, course:pick.course});
+  }
+  else if (b.id==='gateCancel') $('gate').close();
+  else if (d.act==='admin') openGate();
+  else if (d.user){ viewing = d.user; drawAdmin(); $('sheet').scrollTop = 0; }
+  else if (d.act==='back'){ viewing = null; drawAdmin(); }
+  else if (d.act==='catMine') writeCatalog(catalog.concat(cleanCatalog(missingMine())));
+  else if (d.act==='catAdd'){
+    const name = $('catName').value.trim(), units = parseNum($('catUnits').value);
+    if (!name) adminNote('اكتب اسم المادة.');
+    else if (!(units >= .5 && units <= 20)) adminNote('الوحدات بين 0.5 و 20.');
+    else if (catalog.some(e => e.name === name && e.course === +$('catCourse').value)) adminNote('هاي المادة موجودة بالقائمة.');
+    else writeCatalog(catalog.concat(cleanCatalog([{id:uid(), name, units, teacher:$('catTeacher').value.trim(), course:+$('catCourse').value}])));
+  }
+  else if (d.catdel){
+    const e = catalog.find(x => x.id === d.catdel);
+    if (e && await ask(`تحذف "${e.name}" من القائمة؟ اللي ضافوها قبل تبقى عندهم.`)) writeCatalog(catalog.filter(x => x.id !== e.id));
+  }
   else if (d.act==='pickPhoto') $('photo').click();
   else if (d.act==='removePhoto'){ state.profile.photo = ''; save(); openProfile(); }
   else if (d.act==='switch'){ pushNow(); signIn(); }
@@ -938,6 +1154,7 @@ $('sheetBody').addEventListener('input', e=>{
 });
 $('sheetBody').addEventListener('change', async e=>{
   const el = e.target;
+  if (el.id==='pick'){ showTeacher(); return; }
   if (el.id==='photo'){ if (el.files[0]) setPhoto(el.files[0]); el.value=''; return; }
   if (el.id==='file'){ if (el.files[0]) importData(el.files[0]); el.value=''; return; }
   if (el.dataset.basis !== undefined){ state.settings.basis = el.value; save(); return; }
@@ -962,7 +1179,15 @@ $('plan').addEventListener('change', e=>{
   state.subjects.find(s=>s.id===id).retake = e.target.checked; save(); render();
   document.querySelector(`[data-retake="${id}"]`)?.focus();
 });
-$('sheet').addEventListener('close', ()=>{ editing = null; render(); });
+$('sheet').addEventListener('close', ()=>{
+  /* حدث الإغلاق يوصل متأخر؛ إذا النافذة انفتحت من جديد ما نلمسها */
+  if ($('sheet').open) return;
+  editing = null;
+  if ($('sheet').dataset.view === 'admin'){ lockAdmin(); $('sheetBody').innerHTML = ''; }
+  $('sheet').dataset.view = '';
+  render();
+});
+$('gateForm').addEventListener('submit', e=>{ e.preventDefault(); enterAdmin(); });
 
 document.addEventListener('visibilitychange', ()=>{ if (document.hidden) flush(); });
 initStore();
