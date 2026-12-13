@@ -99,6 +99,7 @@ input[type=range]{width:100%;min-height:44px;accent-color:var(--fill)}
     <h1>معدّلي</h1>
     <div class="head-actions">
       <button id="btnInstall" hidden>ثبّته كبرنامج</button>
+      <button class="primary" id="btnAccount" hidden>تسجيل الدخول</button>
       <button id="btnSettings">الإعدادات</button>
     </div>
   </div>
@@ -294,15 +295,23 @@ function sanitize(d){
 
 let state = {settings:{pass:60,target:70,basis:'first',improve:'last'}, subjects:[]};
 let course = 1, editing = null;
-/* ---------- التخزين: حساب Claude إذا الصفحة منشورة، وإلا هذا المتصفح ---------- */
+/* ---------- التخزين: داخل Claude حسابه، وعلى الموقع حساب Google إذا سجّل دخوله، وإلا هذا المتصفح ---------- */
 const hosted = typeof window.claude?.use === 'function';
+/* معرّفات عامة؛ الحماية من قواعد Firestore: كل مستخدم يقرأ ويكتب مستنده فقط */
+const FIREBASE = {apiKey:'AIzaSyAIDUWF3fVOsH_n7PSBLGMsHoCqFU_CBbk', authDomain:'moaddali-2c8fc.firebaseapp.com',
+  projectId:'moaddali-2c8fc', appId:'1:818804264210:web:cd3c359a4550daa623f7cb'};
+const FB_SDK = 'https://www.gstatic.com/firebasejs/13.5.0/';
+const blank = () => ({settings:{pass:60,target:70,basis:'first',improve:'last'}, subjects:[]});
+let web = null, account = null, stopListening = null, accountNote = '';
+const PRIVACY = 'المستخدمين الثانين ما يشوفون درجاتك. صاحب الموقع يقدر يشوف البيانات المحفوظة بالحسابات من لوحة التحكم.';
 let ready = false, cloudDoc = null, lastJson = '', writing = false, dirty = false, saveTimer = null;
 let saveError = false, loadNote = '', downloads = null;
 
 function showSync(){
-  $('sync').textContent = !ready ? '' : saveError ? '! ما انحفظ آخر تغيير'
-    : !cloudDoc ? 'محفوظ بهذا المتصفح فقط'
-    : (dirty || writing) ? 'جاري الحفظ…' : '✓ محفوظ بحسابك، ويظهر على كل أجهزتك';
+  $('btnAccount').hidden = !(web && !account);
+  $('sync').textContent = !ready ? '' : saveError ? '! ما انحفظ آخر تغيير' : accountNote ? accountNote
+    : !cloudDoc ? (web ? 'محفوظ بهذا المتصفح فقط. سجّل دخولك حتى تنحفظ بحسابك.' : 'محفوظ بهذا المتصفح فقط')
+    : (dirty || writing) ? 'جاري الحفظ…' : `✓ محفوظ بحسابك${account ? ' ' + account.email : ''}، ويظهر على كل أجهزتك`;
 }
 function loadLocal(){
   try { const raw = localStorage.getItem(KEY); if (raw) state = sanitize(JSON.parse(raw)); }
@@ -318,15 +327,18 @@ function save(){
   showSync();
 }
 async function flush(){
-  if (!cloudDoc || writing || !dirty) return;
+  if (!cloudDoc || !ready || writing || !dirty) return;
+  const doc = cloudDoc;
   clearTimeout(saveTimer);
   writing = true; dirty = false; lastJson = JSON.stringify(state);
   try {
-    await cloudDoc.set({json:lastJson});
+    await doc.set({json:lastJson});
+    if (doc !== cloudDoc) return;
     writing = false;
     if (saveError){ saveError = false; render(); }
     if (dirty) flush();
   } catch(e){
+    if (doc !== cloudDoc) return;
     writing = false; dirty = true; saveError = true;
     saveTimer = setTimeout(flush, 5000); render();
   }
@@ -344,8 +356,71 @@ function onRemote(snap){
     }
   }
   if (ready && !changed) return;
+  const first = !ready;
   ready = true; loadNote = ''; render();
   if (editing){ if (current()) drawSheet(); else $('sheet').close(); }
+  if (first && account) offerGuest(snap.exists);
+}
+
+/* مواد محفوظة بالمتصفح بدون حساب: تنتقل للحساب أو تنمسح، بموافقة */
+async function offerGuest(cloudExists){
+  const who = account;
+  let guest;
+  try { guest = sanitize(JSON.parse(localStorage.getItem(KEY))); } catch(e){ return; }
+  const n = guest.subjects.length;
+  if (!n) return;
+  if (cloudExists){
+    if (JSON.stringify(guest) === lastJson || await ask(`حسابك بيه درجات محفوظة. وبهذا المتصفح ${n} من المواد بدون حساب، يشوفها أي واحد يفتح الموقع هنا. تمسحها من المتصفح؟`, 'امسحها'))
+      localStorage.removeItem(KEY);
+  } else if (await ask(`بهذا المتصفح ${n} من المواد بدون حساب. تنقلها لحسابك ${who.email}؟`, 'انقلها') && account === who){
+    state = guest; save(); render(); await flush();
+    /* ما تنمسح من المتصفح إلا بعد ما يأكد السيرفر */
+    if (account === who && !dirty && !writing && !saveError) localStorage.removeItem(KEY);
+  }
+}
+
+function useAccount(user){
+  if (!user && !account){ showSync(); return; }
+  stopListening?.(); stopListening = null;
+  clearTimeout(saveTimer); writing = dirty = saveError = false; lastJson = ''; loadNote = accountNote = '';
+  account = user; cloudDoc = null; state = blank();
+  if ($('sheet').open) $('sheet').close();
+  if ($('confirm').open) $('confirm').close();
+  if (!user){ loadLocal(); ready = true; render(); showSync(); return; }
+  ready = false;
+  const ref = web.fs.doc(web.db, 'users', user.uid);
+  cloudDoc = {set: data => web.fs.setDoc(ref, data)};
+  stopListening = web.fs.onSnapshot(ref, {includeMetadataChanges:true},
+    snap => onRemote({exists:snap.exists(), data:()=>snap.data(), metadata:snap.metadata}),
+    () => { ready = false; loadNote = 'ما وصلنا لحسابك. تأكد من الإنترنت وأعد فتح الصفحة.'; render(); showSync(); });
+  setTimeout(()=>{ if (account===user && !ready){ loadNote = 'ما وصلنا لحسابك بعد. تأكد من الإنترنت.'; render(); } }, 10000);
+  render(); showSync();
+}
+async function initAccount(){
+  if (hosted || !location.protocol.startsWith('http')) return;
+  try {
+    const [app, au, store] = await Promise.all(['app','auth','firestore'].map(m => import(FB_SDK + 'firebase-' + m + '.js')));
+    const fb = app.initializeApp(FIREBASE);
+    web = {au, fs:store, auth:au.getAuth(fb), db:store.getFirestore(fb)};
+    au.onAuthStateChanged(web.auth, useAccount);
+  } catch(e){ accountNote = 'خدمة الحسابات ما اشتغلت. الدرجات تنحفظ بهذا المتصفح فقط.'; showSync(); }
+}
+/* لازم تنفتح النافذة مباشرة من الضغطة، حتى لا يمنعها المتصفح */
+function signIn(){
+  const provider = new web.au.GoogleAuthProvider();
+  provider.setCustomParameters({prompt:'select_account'});
+  accountNote = '';
+  web.au.signInWithPopup(web.auth, provider).catch(e => {
+    if (e.code === 'auth/popup-closed-by-user' || e.code === 'auth/cancelled-popup-request') return;
+    accountNote = e.code === 'auth/popup-blocked' ? '! المتصفح منع نافذة الدخول. اسمح بالنوافذ المنبثقة وجرّب مرة ثانية.'
+      : '! ما تم الدخول. إذا فاتح الرابط من داخل تطبيق، افتحه بـ Chrome أو Safari.';
+    showSync();
+  });
+}
+async function signOut(){
+  await Promise.race([flush(), new Promise(r=>setTimeout(r, 4000))]);
+  if ((dirty || writing) && !await ask('آخر تغيير ما انرفع لحسابك بعد. إذا طلعت هسه يضيع.', 'اطلع')) return;
+  await web.au.signOut(web.auth);
 }
 async function initStore(){
   if (!hosted){ loadLocal(); ready = true; render(); return; }
@@ -706,6 +781,8 @@ function openSettings(){
       <label>رسوب الكورس الأول يُحسب<select data-basis>${options([['first','من الدور الأول'],['final','بعد الدور الثاني']], set.basis)}</select></label>
     </div></div>
     <div class="err" id="err" role="alert"></div>
+    ${web ? `<div class="card"><p style="margin-top:0">${account ? 'دخلت بحساب ' + esc(account.email) + '.' : 'سجّل دخولك بحساب Google حتى تنحفظ درجاتك وتظهر على كل أجهزتك.'} ${PRIVACY}</p>
+      <button data-act="${account ? 'signout' : 'signin'}">${account ? 'تسجيل الخروج' : 'تسجيل الدخول'}</button></div>` : ''}
     <div class="card"><p style="margin-top:0">${cloudDoc?'درجاتك محفوظة بحسابك. النسخة الاحتياطية للاحتياط.':'درجاتك محفوظة بهذا المتصفح فقط. نزّل نسخة احتياطية حتى لا تضيع.'}</p>
       <div class="row" style="justify-content:flex-start">
         <button data-act="export">تنزيل نسخة احتياطية</button>
@@ -749,6 +826,8 @@ document.addEventListener('click', async e=>{
   const d = b.dataset, s = editing && current();
   if (b.id==='btnSettings') openSettings();
   else if (b.id==='btnDone') $('sheet').close();
+  else if (b.id==='btnAccount' || d.act==='signin') signIn();
+  else if (d.act==='signout') signOut();
   else if (d.course){ course = +d.course; render(); }
   else if (d.open) openSubject(d.open);
   else if (d.act==='add') addSubject();
@@ -807,6 +886,7 @@ $('sheet').addEventListener('close', ()=>{ editing = null; render(); });
 document.addEventListener('visibilitychange', ()=>{ if (document.hidden) flush(); });
 initStore();
 initExtras();
+initAccount();
 </script>
 </body>
 </html>
