@@ -93,6 +93,18 @@ input[type=range]{width:100%;min-height:44px;accent-color:var(--fill)}
 .me{display:inline-flex;align-items:center;gap:.4rem;padding-inline:.4rem .75rem}
 .me span:last-child{max-width:6rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .center{display:flex;flex-direction:column;align-items:center;gap:.6rem}
+/* الخانات بنفس الصف تتحاذى من الأسفل حتى لو العنوان طال */
+.fields label,.scores label{display:flex;flex-direction:column;justify-content:space-between}
+/* قائمة الإعدادات: صف لكل خيار، والعنوان مقابل الخانة */
+.rows{padding-block:.25rem}
+.rows label{display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding:.65rem 0;font-size:1rem;color:var(--text)}
+.rows label+label{border-top:1px solid var(--line)}
+.rows input[type=text],.rows select{width:11.5rem;flex:none;margin:0;text-align:center}
+/* على الموبايل: العنوان فوق والخانة بعرض كامل، حتى لا ينكسر العنوان */
+@media (max-width:30rem){
+  .rows label{flex-direction:column;align-items:stretch;gap:.35rem}
+  .rows input[type=text],.rows select{width:100%}
+}
 .err{color:var(--bad);font-size:.875rem;min-height:1.3em;margin:.4rem 0 0}
 @media (max-width:30rem){.stats{grid-template-columns:1fr}.stats div{display:flex;justify-content:space-between;align-items:center}}
 </style>
@@ -837,12 +849,12 @@ function openSettings(){
   editing = null;
   const set = state.settings;
   $('sheetTitle').textContent = 'الإعدادات';
-  $('sheetBody').innerHTML = `<div class="card"><div class="fields" style="margin-top:0">
+  $('sheetBody').innerHTML = `<div class="card rows">
       ${numField('درجة النجاح بالمادة','pass',set.pass,0,100)}
       ${numField('المعدل المطلوب لعبور السنة','target',set.target,0,100)}
       <label>درجة التحسين المعتمدة<select data-improve>${options([['last','الدرجة الجديدة'],['best','الأعلى من الدرجتين']], set.improve)}</select></label>
       <label>رسوب الكورس الأول يُحسب<select data-basis>${options([['first','من الدور الأول'],['final','بعد الدور الثاني']], set.basis)}</select></label>
-    </div></div>
+    </div>
     <div class="err" id="err" role="alert"></div>
     <div class="card"><p style="margin-top:0">${cloudDoc?'درجاتك محفوظة بحسابك. النسخة الاحتياطية للاحتياط.':'درجاتك محفوظة بهذا المتصفح فقط. نزّل نسخة احتياطية حتى لا تضيع.'}</p>
       <div class="row" style="justify-content:flex-start">
