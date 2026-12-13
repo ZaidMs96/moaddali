@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-eR9Fw1kAtqX55uaTZfm4e5CXibHTffQ/ekkksoy7rv0=' 'sha256-p47/IlYfO16bowHyuME3W7CNqR0wXR4FJ1hrLtt5/5A=' https://www.gstatic.com https://apis.google.com; style-src 'unsafe-inline'; img-src 'self' data: https://*.googleusercontent.com; connect-src https://*.googleapis.com; frame-src https://moaddali-2c8fc.firebaseapp.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-eR9Fw1kAtqX55uaTZfm4e5CXibHTffQ/ekkksoy7rv0=' 'sha256-sWjn60PjyKmwMVcB7YyoDBP+QFCOY4Y/FO11N/rggsQ=' https://www.gstatic.com https://apis.google.com; style-src 'unsafe-inline'; img-src 'self' data: https://*.googleusercontent.com; connect-src https://*.googleapis.com; frame-src https://moaddali-2c8fc.firebaseapp.com; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>معدّلي</title>
@@ -13,6 +13,9 @@
   --accent:#0060c0; --accent-soft:#8cc4f5; --fill:#0066cc; --track:#e3e3e8;
   --ok:#1b6e31; --warn:#8f4700; --bad:#b91c1c;
   --ok-bg:#e3f4e7; --warn-bg:#fdefdc; --bad-bg:#fde8e8; --info-bg:#e5f0fc;
+  /* توقيت موحّد: الدخول يتباطأ، والخروج أسرع بحوالي الثلث */
+  --enter:.3s; --exit:.2s; --quick:.12s; --ease-out:cubic-bezier(.22,1,.36,1); --ease-in:cubic-bezier(.4,0,1,1);
+  --shadow:0 1px 2px #0000000d,0 2px 8px #0000000a; --shadow-up:0 2px 4px #0000000f,0 8px 20px #00000014;
 }
 @media (prefers-color-scheme:dark){
   :root{
@@ -20,6 +23,7 @@
     --accent:#4aa8ff; --accent-soft:#1f5c99; --fill:#0066cc; --track:#38383a;
     --ok:#5ad67a; --warn:#ffb340; --bad:#ff7b72;
     --ok-bg:#12301b; --warn-bg:#3a2a0e; --bad-bg:#3b1716; --info-bg:#102a45;
+    --shadow:none; --shadow-up:0 0 0 1px #48484a;
   }
 }
 *{box-sizing:border-box}
@@ -32,12 +36,16 @@ h3{font-size:1.0625rem;margin:0}
 .top{display:flex;align-items:center;justify-content:space-between;gap:.5rem}
 button,input,select{font:inherit;color:inherit}
 button{min-height:44px;border:0;border-radius:12px;background:var(--card);color:var(--accent);padding:0 1rem;cursor:pointer;font-weight:600}
-button:hover{filter:brightness(.95)}
+button{touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+  transition:transform var(--quick) var(--ease-out),filter var(--quick),background-color .2s,box-shadow .2s var(--ease-out)}
+button:active:not(:disabled){transform:scale(.97);filter:brightness(.92)}
+button:disabled{opacity:.5;cursor:default}
+@media (hover:hover){button:hover:not(:disabled){filter:brightness(.95)}}
 button.primary{background:var(--fill);color:#fff}
 button.danger{color:var(--bad)}
 button.plain{background:transparent;padding:0 .5rem}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-.card{background:var(--card);border-radius:16px;padding:1rem;margin-bottom:.75rem}
+.card{background:var(--card);border-radius:16px;padding:1rem;margin-bottom:.75rem;box-shadow:var(--shadow)}
 .muted{color:var(--muted);font-size:.9375rem}
 .num{font-variant-numeric:tabular-nums}
 .hero-num{font-size:3.5rem;font-weight:700;line-height:1.1}
@@ -62,7 +70,7 @@ button.plain{background:transparent;padding:0 .5rem}
 .stats dt{font-size:.8125rem;color:var(--muted)}
 .stats dd{margin:0;font-weight:700;font-size:1.125rem}
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--track);border-radius:12px;padding:3px;gap:3px;margin-bottom:.75rem}
-.seg button{background:transparent;color:var(--text);border-radius:10px;min-height:40px}
+.seg button{background:transparent;color:var(--text);border-radius:10px;min-height:44px}
 .seg button[aria-pressed="true"]{background:var(--card);box-shadow:0 1px 3px #0003}
 .subject{display:block;width:100%;text-align:start;color:var(--text);font-weight:400;padding:1rem;border-radius:16px;margin-bottom:.75rem}
 .subject .name{font-weight:700;font-size:1.125rem;overflow-wrap:anywhere}
@@ -74,11 +82,24 @@ button.plain{background:transparent;padding:0 .5rem}
 .pick strong{text-align:end;max-width:8.5rem}
 
 dialog{border:0;border-radius:20px;padding:0;width:min(40rem,calc(100vw - 1rem));max-height:92vh;background:var(--bg);color:var(--text)}
-dialog::backdrop{background:#0007}
-dialog[open]{animation:up .25s ease-out}
-@keyframes up{from{transform:translateY(24px);opacity:0}}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-.sheet-head{position:sticky;top:0;background:var(--bg);display:flex;justify-content:space-between;align-items:center;gap:.5rem;padding:.75rem 1rem;z-index:2;border-bottom:1px solid var(--line)}
+/* النوافذ: تظهر وتختفي بنفس الاتجاه، وأثناء الخروج ما تمنع اللمس */
+dialog{opacity:0;transform:translateY(1.5rem);overscroll-behavior:contain;
+  transition:opacity var(--exit) var(--ease-in),transform var(--exit) var(--ease-in);
+  transition:opacity var(--exit) var(--ease-in),transform var(--exit) var(--ease-in),overlay var(--exit) allow-discrete,display var(--exit) allow-discrete}
+dialog[open]{opacity:1;transform:none;transition-duration:var(--enter);transition-timing-function:var(--ease-out)}
+dialog:not([open]){pointer-events:none}
+dialog::backdrop{background:#0000;
+  transition:background-color var(--exit);
+  transition:background-color var(--exit),overlay var(--exit) allow-discrete,display var(--exit) allow-discrete}
+dialog[open]::backdrop{background:#0007;transition-duration:var(--enter)}
+@starting-style{
+  dialog[open]{opacity:0;transform:translateY(1.5rem)}
+  dialog[open]::backdrop{background:#0000}
+}
+html:has(dialog[open]){overflow:hidden}
+@media (prefers-reduced-motion:reduce){*,*::backdrop{animation:none!important;transition:none!important}}
+.sheet-head{position:sticky;top:0;background:var(--bg);
+  background:color-mix(in srgb,var(--bg) 82%,transparent);-webkit-backdrop-filter:saturate(1.6) blur(16px);backdrop-filter:saturate(1.6) blur(16px);display:flex;justify-content:space-between;align-items:center;gap:.5rem;padding:.75rem 1rem;z-index:2;border-bottom:1px solid var(--line)}
 .sheet-body{padding:1rem}
 label{display:block;font-size:.875rem;color:var(--muted);min-width:0}
 input[type=text],input[type=password],select{width:100%;min-height:44px;background:var(--field);color:var(--text);border:1px solid transparent;border-radius:10px;padding:0 .75rem;margin-top:.2rem}
@@ -116,6 +137,29 @@ input[readonly]{color:var(--muted)}
   .rows input[type=text],.rows select{width:100%}
 }
 .err{color:var(--bad);font-size:.875rem;min-height:1.3em;margin:.4rem 0 0}
+#wipe{width:min(24rem,calc(100vw - 2rem))}
+#wipe .row{justify-content:flex-end;margin-top:.5rem}
+button.primary.destroy{background:#c62828;color:#fff}
+/* التنبيهات: الرمز داخل دائرة بنفس لونها */
+.alert>span:first-child:not(:last-child){flex:none;width:1.35rem;height:1.35rem;margin-top:.1rem;border:2px solid currentColor;border-radius:50%;display:grid;place-items:center;font-size:.75rem;font-weight:700;line-height:1}
+input[type=text],input[type=password],select{transition:border-color .2s,background-color .2s}
+input[type=text]:focus,input[type=password]:focus,select:focus{border-color:var(--accent)}
+.subject{box-shadow:var(--shadow)}
+.subject:active:not(:disabled){transform:scale(.99)}
+@media (hover:hover){.subject:hover:not(:active){transform:translateY(-2px);box-shadow:var(--shadow-up);filter:none}}
+.seg button[aria-pressed="true"]{box-shadow:0 1px 3px #0003}
+/* نوافذ التأكيد تكبر من الوسط مثل تنبيهات النظام */
+#confirm,#gate,#wipe{transform:scale(.94)}
+#confirm[open],#gate[open],#wipe[open]{transform:none}
+@starting-style{#confirm[open],#gate[open],#wipe[open]{transform:scale(.94)}}
+/* على الموبايل: النافذة تصعد من الأسفل، قريبة من الإبهام */
+@media (max-width:30rem){
+  #sheet{margin:auto 0 0;width:100%;max-width:100%;max-height:calc(100dvh - 1.5rem);border-radius:20px 20px 0 0;transform:translateY(100%)}
+  #sheet[open]{transform:none}
+  @starting-style{#sheet[open]{transform:translateY(100%)}}
+  #sheet .sheet-body{padding-bottom:calc(1.5rem + env(safe-area-inset-bottom))}
+}
+@media (prefers-reduced-transparency:reduce){.sheet-head{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none}}
 @media (max-width:30rem){.stats{grid-template-columns:1fr}.stats div{display:flex;justify-content:space-between;align-items:center}}
 </style>
 </head>
@@ -156,6 +200,16 @@ input[readonly]{color:var(--muted)}
     <label id="pass2Wrap">أعد كتابته<input type="password" id="pass2" autocomplete="off"></label>
     <div class="err" id="gateErr" role="alert"></div>
     <div class="row"><button type="button" id="gateCancel">إلغاء</button><button class="primary" id="gateOk">دخول</button></div>
+  </form>
+</dialog>
+
+<dialog id="wipe" aria-labelledby="wipeTitle" aria-describedby="wipeText">
+  <form class="sheet-body" id="wipeForm">
+    <h3 id="wipeTitle"></h3>
+    <p class="muted" id="wipeText"></p>
+    <label>باسورد الآدمن<input type="password" id="wipePass" autocomplete="new-password" required></label>
+    <div class="err" id="wipeErr" role="alert"></div>
+    <div class="row"><button type="button" id="wipeCancel">إلغاء</button><button class="primary destroy" id="wipeOk"></button></div>
   </form>
 </dialog>
 
@@ -480,6 +534,18 @@ function applyCatalog(){
   if (editing){ if (current()) drawSheet(); else $('sheet').close(); }
 }
 
+let stopGone = null, goneNote = '';
+function watchDeletion(user){
+  stopGone = web.fs.onSnapshot(docRef('deleted', user.uid), async snap => {
+    const at = snap.data()?.at?.toMillis?.(); if (!at) return;
+    const login = Number((await user.getIdTokenResult()).claims.auth_time) * 1000;
+    if (account !== user || login > at) return;
+    clearTimeout(saveTimer); ready = false; writing = dirty = false; cloudDoc = {set: async () => {}};
+    goneNote = 'مدير الموقع حذف بيانات هذا الحساب.';
+    web.au.signOut(web.auth);
+  }, () => {});
+}
+
 function useAccount(user){
   if (!user && !account){ showSync(); return; }
   stopListening?.(); stopListening = null;
@@ -487,12 +553,15 @@ function useAccount(user){
   account = user; cloudDoc = null; state = blank();
   stopCatalog?.(); stopCatalog = null; catalog = []; isAdmin = hasKey = false;
   users = viewing = editKey = null; ideas = []; $('sheetBody').innerHTML = '';
+  stopGone?.(); stopGone = null; endWipe(false);
+  if (!user){ accountNote = goneNote; goneNote = ''; }
   if ($('sheet').open) $('sheet').close();
   if ($('confirm').open) $('confirm').close();
   if (!user){ loadLocal(); ready = true; render(); showSync(); return; }
   ready = false;
   const ref = web.fs.doc(web.db, 'users', user.uid);
   cloudDoc = {set: data => web.fs.setDoc(ref, {...data, email:user.email, name:(user.displayName || '').slice(0,200), updatedAt:web.fs.serverTimestamp()})};
+  watchDeletion(user);
   stopCatalog = web.fs.onSnapshot(web.fs.doc(web.db, 'catalog', 'subjects'), snap => {
     catalog = cleanCatalog(snap.data()?.list);
     applyCatalog();
@@ -1040,6 +1109,50 @@ async function lockAdmin(){
   if (isAdmin && account) await web.fs.deleteDoc(docRef('adminSessions', account.uid)).catch(()=>{});
 }
 function adminNote(text){ note($('formErr') ? 'formErr' : $('addErr') ? 'addErr' : 'adminErr', text); }
+/* كل حذف يطلب الباسورد من جديد، والسيرفر يتحقق منه */
+let wipeDone = null;
+function confirmByPassword(title, text, okLabel){
+  $('wipeTitle').textContent = title; $('wipeText').textContent = text; $('wipeOk').textContent = okLabel;
+  $('wipePass').value = ''; $('wipeErr').textContent = ''; $('wipeOk').disabled = false;
+  $('wipe').showModal(); $('wipePass').focus();
+  return new Promise(res => wipeDone = res);
+}
+function endWipe(ok){
+  const done = wipeDone; wipeDone = null; $('wipePass').value = '';
+  if ($('wipe').open) $('wipe').close();
+  done?.(ok);
+}
+async function checkPassword(){
+  const job = wipeDone; $('wipeOk').disabled = true; $('wipeErr').textContent = '';
+  try {
+    const hash = await hashPass($('wipePass').value);
+    const login = Number((await account.getIdTokenResult()).claims.auth_time);
+    await web.fs.setDoc(docRef('adminSessions', account.uid), {hash, login, at:web.fs.serverTimestamp()});
+    if (wipeDone === job) endWipe(true);
+  } catch(e){
+    $('wipeErr').textContent = e.code === 'permission-denied' ? 'الباسورد غلط.' : 'ما وصلنا للسيرفر. تأكد من الإنترنت.';
+    $('wipeOk').disabled = false;
+  }
+}
+async function deleteAccount(u){
+  if (!u || u.uid === account.uid) return;
+  const who = titleOf(u);
+  if (!await confirmByPassword('حذف حساب', `راح تنحذف كل مواد ودرجات ${who} (${u.email}) نهائياً وما ترجع. اكتب باسورد الآدمن حتى تأكد.`, 'احذف الحساب')) return;
+  try {
+    const batch = web.fs.writeBatch(web.db);
+    batch.set(docRef('deleted', u.uid), {at:web.fs.serverTimestamp()});
+    batch.delete(docRef('users', u.uid));
+    for (let i=0; i<5; i++) batch.delete(docRef('suggestions', u.uid + '_' + i));
+    await batch.commit();
+    if (!users) return;
+    users = users.filter(x => x.uid !== u.uid); ideas = ideas.filter(i => !i.key.startsWith(u.uid + '_'));
+    viewing = null; drawAdmin(); note('adminErr', `انحذف حساب ${who}.`, true);
+  } catch(e){ adminNote('ما انحذف الحساب. سدّ اللوحة وادخل من جديد.'); }
+}
+async function deleteEntry(e){
+  if (!e || !await confirmByPassword('حذف مادة', `تحذف "${e.name}" من القائمة. اللي ضافوها قبل تبقى عندهم بدرجاتها.`, 'احذف المادة')) return;
+  if (await writeCatalog(catalog.filter(x => x.id !== e.id))) note('adminErr', `انحذفت "${e.name}" من القائمة.`, true);
+}
 async function writeCatalog(list){
   try { await web.fs.setDoc(docRef('catalog','subjects'), {list}); catalog = list; drawAdmin(); return true; }
   catch(e){ adminNote(e.code === 'permission-denied' ? 'انتهت جلسة الآدمن. سدّ النافذة وادخل من جديد.' : 'ما انحفظ. تأكد من الإنترنت.'); return false; }
@@ -1145,7 +1258,8 @@ function drawAdmin(){
 function drawUser(u){
   if (!u){ viewing = null; return drawAdmin(); }
   const back = '<button data-act="back" style="margin-bottom:.75rem">رجوع للحسابات</button>';
-  if (!u.data){ $('sheetBody').innerHTML = back + '<div class="card">بيانات هذا الحساب ما انقرأت.</div>'; return; }
+  const remove = u.uid === account.uid ? '' : `<button class="danger wide" data-userdel="${esc(u.uid)}" style="margin-top:1.5rem">حذف هذا الحساب</button>`;
+  if (!u.data){ $('sheetBody').innerHTML = back + '<div class="card">بيانات هذا الحساب ما انقرأت.</div>' + remove; return; }
   const set = u.data.settings, o = overall(u.data.subjects, set), p = u.data.profile;
   const line = [p.stage, p.college, p.dept, p.university, p.year].filter(x=>x.trim()).join(' · ');
   const scores = x => x.s.mode !== 'detail' ? '' : x.s.comps.map(c => {
@@ -1159,7 +1273,7 @@ function drawUser(u){
       <p class="muted" style="margin:.25rem 0 .5rem">${x.s.teacher ? `<bdi>${esc(x.s.teacher)}</bdi> · ` : ''}${COURSE[x.s.course]} · ${fmt(x.s.units)} وحدات</p>
       ${stats(x.s, x, set)}${scores(x)}
       ${x.s.second !== null ? `<div class="muted num">النهائي الأول ${fmt(x.s.final ?? 0)}، والدور الثاني ${fmt(x.s.second)}</div>` : ''}</div>`).join('')
-      || '<div class="card">ما ضاف أي مادة بعد.</div>');
+      || '<div class="card">ما ضاف أي مادة بعد.</div>') + remove;
 }
 
 /* ---------- الإعدادات ---------- */
@@ -1255,10 +1369,9 @@ document.addEventListener('click', async e=>{
     else if (inCatalog(v)) note('addErr', 'هاي المادة موجودة بالقائمة.');
     else writeCatalog(catalog.concat(cleanCatalog([{...v, id:uid()}])));
   }
-  else if (d.catdel){
-    const e = catalog.find(x => x.id === d.catdel);
-    if (e && await ask(`تحذف "${e.name}" من القائمة؟ اللي ضافوها قبل تبقى عندهم بدرجاتها.`)) writeCatalog(catalog.filter(x => x.id !== e.id));
-  }
+  else if (d.catdel) deleteEntry(catalog.find(x => x.id === d.catdel));
+  else if (d.userdel) deleteAccount(users?.find(u => u.uid === d.userdel));
+  else if (b.id==='wipeCancel') endWipe(false);
   else if (d.act==='pickPhoto') $('photo').click();
   else if (d.act==='removePhoto'){ state.profile.photo = ''; save(); openProfile(); }
   else if (d.act==='switch'){ pushNow(); signIn(); }
@@ -1331,6 +1444,8 @@ $('sheet').addEventListener('close', ()=>{
   render();
 });
 $('gateForm').addEventListener('submit', e=>{ e.preventDefault(); enterAdmin(); });
+$('wipeForm').addEventListener('submit', e=>{ e.preventDefault(); checkPassword(); });
+$('wipe').addEventListener('close', ()=>{ if (!$('wipe').open) endWipe(false); });
 
 document.addEventListener('visibilitychange', ()=>{ if (document.hidden) flush(); });
 initStore();
