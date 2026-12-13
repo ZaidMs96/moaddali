@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-eR9Fw1kAtqX55uaTZfm4e5CXibHTffQ/ekkksoy7rv0=' 'sha256-+u67E/d4M+SAp17EypjlS3gEXyx5oKuWw4QGJ1M+Iuo=' https://www.gstatic.com https://apis.google.com; style-src 'unsafe-inline'; img-src 'self' data: https://*.googleusercontent.com; connect-src https://*.googleapis.com; frame-src https://moaddali-2c8fc.firebaseapp.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-4Lj+G5PoDUmSjoZdb2g++gFCCJ1eYGZGS0nfC83CsjM=' 'sha256-1rsQWTWTyVshCRNVeneR82ZuTlkOu3F4G8x+ScdRlTc=' https://www.gstatic.com https://apis.google.com; style-src 'unsafe-inline'; img-src 'self' data: https://*.googleusercontent.com; connect-src https://*.googleapis.com; frame-src https://moaddali-2c8fc.firebaseapp.com; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>معدّلي</title>
@@ -80,6 +80,9 @@ button.plain{background:transparent;padding:0 .5rem}
 .pick input{width:24px;height:24px;flex:none;accent-color:var(--fill)}
 .pick .grow{flex:1;min-width:0;overflow-wrap:anywhere}
 .pick strong{text-align:end;max-width:8.5rem}
+.retake .guess{margin:0 0 .6rem}
+.retake+h3,#plan h3{margin-top:1rem}
+.second-line{display:block;margin:.5rem 0 0}
 
 dialog{border:0;border-radius:20px;padding:0;width:min(40rem,calc(100vw - 1rem));max-height:92vh;background:var(--bg);color:var(--text)}
 /* النوافذ: تظهر وتختفي بنفس الاتجاه، وأثناء الخروج ما تمنع اللمس */
@@ -242,18 +245,26 @@ function saai(s){
 }
 /* تقريب يزيل أخطاء الفاصلة العشرية قبل المقارنة */
 const clean = x => Math.round(x*1e6)/1e6;
+const has = v => v !== null && v !== undefined;
+/* إعداد سعي غلط: مجموع النسب مو 30 */
+const badScheme = s => s.mode === 'detail' && Math.abs(s.comps.reduce((a,c)=>a+c.weight,0) - SAAI_MAX) > 0.001;
 
 function evaluate(s, set){
   const sa = saai(s);
-  const r = {sa, total:null, used:null, status:'pending', firstFail:false};
+  const r = {sa, total:null, used:null, original:null, status:'pending', mandatory:false, firstFail:false, unsure:false,
+    partial: clean(sa.max - sa.min) > 0};
   r.needPass = Math.max(0, clean(set.pass - sa.min));
   r.needTarget = Math.max(0, clean(set.target - sa.min));
-  if (s.final !== null){
-    /* السعي ثابت، ونهائي الدور الثاني (أو التحسين) يحل محل الأول */
-    r.firstFail = clean(sa.min + s.final) < set.pass;
-    r.used = s.second === null ? s.final : set.improve === 'best' ? Math.max(s.final, s.second) : s.second;
+  if (has(s.final)){
+    /* السعي ناقص وممكن يقلب النتيجة: ما نحكم قبل ما يكتمل */
+    const open = v => r.partial && clean(sa.min + v) < set.pass && clean(sa.max + v) >= set.pass;
+    r.original = clean(sa.min + s.final);
+    r.unsure = open(s.final);
+    r.mandatory = r.firstFail = !r.unsure && r.original < set.pass;
+    /* السعي ثابت، ودرجة الدور الثاني تحل محل الأولى دائماً حتى لو أقل */
+    r.used = has(s.second) ? s.second : s.final;
     r.total = clean(sa.min + r.used);
-    r.status = r.total >= set.pass ? 'passed' : s.second === null ? 'second' : 'failed';
+    r.status = open(r.used) ? 'incomplete' : r.total >= set.pass ? 'passed' : has(s.second) ? 'failed' : 'second';
   }
   return r;
 }
@@ -264,7 +275,7 @@ function firstCourse(subjects, set){
   const n = rs.length; if (!n) return null;
   const atFirst = set.basis !== 'final';
   const failed = rs.filter(r=>atFirst ? r.firstFail : r.status==='failed').length;
-  const passed = rs.filter(r=>atFirst ? r.total!==null && !r.firstFail : r.status==='passed').length;
+  const passed = rs.filter(r=>atFirst ? r.original!==null && !r.unsure && !r.firstFail : r.status==='passed').length;
   const need = Math.floor(n/2) + 1, allowed = n - need;
   return {n, need, allowed, failed, passed, waiting:n-failed-passed, lost:failed>allowed, secured:passed>=need};
 }
@@ -286,44 +297,46 @@ function balance(rows, need){
 /* تحسين المعدل: بعد نهائيات الكورسين، إذا المعدل تحت المطلوب */
 function improvement(subjects, set){
   const all = subjects.map(s=>({s, ...evaluate(s,set)}));
-  if (!all.some(x=>x.s.course===2) || all.some(x=>x.status==='pending' || x.status==='failed')) return null;
+  if (!all.some(x=>x.s.course===2) || all.some(x=>['pending','failed','incomplete'].includes(x.status))) return null;
   if (firstCourse(subjects, set)?.lost) return null;
   const sum = (list, f) => list.reduce((a,x)=>a + x.s.units*f(x), 0);
   const units = sum(all, ()=>1);
   /* مواد الدور الثاني الإجبارية تُحسب على الأقل بدرجة النجاح */
   const floor = x => x.status==='second' ? Math.max(set.pass, x.sa.min) : x.total;
   if (sum(all, floor)/units >= set.target - 1e-9) return null;
-  const hi = x => Math.max(floor(x), clean(x.sa.min + FINAL_MAX));
-  const cand = all.filter(x=>x.s.second===null);
+  /* إذا الطالب كتب درجة متوقعة للدور الثاني، تنحسب مثل ما هي حتى لو أقل */
+  const guess = x => has(x.s.expected2) ? clean(x.sa.min + x.s.expected2) : null;
+  const best = x => Math.max(floor(x), clean(x.sa.min + FINAL_MAX));
+  const cand = all.filter(x=>!has(x.s.second));
   const chosen = cand.filter(x=>x.status==='second' || x.s.retake);
   const rest = all.filter(x=>!chosen.includes(x));
   const restSum = sum(rest, x=>x.total);
-  const res = balance(chosen.map(x=>({units:x.s.units, lo:floor(x), hi:hi(x)})), set.target*units - restSum);
+  const res = balance(chosen.map(x=>({units:x.s.units, lo:guess(x) ?? floor(x), hi:guess(x) ?? best(x)})), set.target*units - restSum);
+  const rows = chosen.map((x,i)=>({...x, guess:guess(x), needTotal:res.totals[i], needFinal:Math.max(0, clean(res.totals[i] - x.sa.min))}));
   return {
-    cand, average: clean(sum(all, x=>x.total)/units),
-    maxAll: clean(sum(all, x=>cand.includes(x) ? hi(x) : x.total)/units),
-    maxChosen: clean((restSum + sum(chosen, hi))/units),
-    kind: chosen.length ? res.kind : 'none',
-    rows: chosen.map((x,i)=>({...x, needTotal:res.totals[i], needFinal:Math.max(0, clean(res.totals[i] - x.sa.min))}))
+    cand, rows, average: clean(sum(all, x=>x.total)/units),
+    maxAll: clean(sum(all, x=>cand.includes(x) ? best(x) : x.total)/units),
+    maxChosen: clean((restSum + chosen.reduce((a,x)=>a + x.s.units*(guess(x) ?? best(x)), 0))/units),
+    projected: rows.some(r=>r.guess!==null) ? clean((restSum + rows.reduce((a,r)=>a + r.s.units*(r.guess ?? r.needTotal), 0))/units) : null,
+    kind: chosen.length ? res.kind : 'none'
   };
 }
 
-/* أقل عدد مواد يوصّل للهدف، ونفضّل ألا يتجاوز المطلوب 60 من 70 */
-function suggestRetake(subjects, set){
+/* أقل عدد مواد اختيارية يوصّل للهدف. cap: أعلى درجة نهائي نطلبها. ترجع null إذا ما يصير */
+function suggestRetake(subjects, set, cap = FINAL_MAX){
   const base = improvement(subjects, set);
   if (!base) return [];
-  const gain = x => x.s.units * (x.sa.min + FINAL_MAX - x.total);
-  const list = base.cand.filter(x=>x.status!=='second').sort((a,b)=>gain(b)-gain(a)).map(x=>x.s.id);
+  /* الأكثر فائدة = الوحدات × الزيادة الممكنة، مو أعلى أو أقل درجة */
+  const gain = x => x.s.units * (clean(x.sa.min + (has(x.s.expected2) ? x.s.expected2 : FINAL_MAX)) - x.total);
+  const list = base.cand.filter(x=>x.status!=='second' && gain(x) > 1e-9).sort((a,b)=>gain(b)-gain(a)).map(x=>x.s.id);
   const raised = r => r.needTotal > r.total + 1e-6;
-  for (const cap of [60, FINAL_MAX]){
-    for (let n=0; n<=list.length; n++){
-      const ids = list.slice(0, n);
-      const r = improvement(subjects.map(s=>({...s, retake:ids.includes(s.id)})), set);
-      if (r.kind==='ok' && r.rows.every(x=>!raised(x) || x.needFinal <= cap + 1e-6))
-        return r.rows.filter(x=>raised(x) && x.status!=='second').map(x=>x.s.id);
-    }
+  for (let n=0; n<=list.length; n++){
+    const ids = list.slice(0, n);
+    const r = improvement(subjects.map(s=>({...s, retake:ids.includes(s.id)})), set);
+    if ((r.kind==='ok' || r.kind==='easy') && r.rows.every(x=>!raised(x) || x.needFinal <= cap + 1e-6))
+      return r.rows.filter(x=>raised(x) && x.status!=='second').map(x=>x.s.id);
   }
-  return list;
+  return null;
 }
 
 /* معدل موزون بالوحدات، وخطة متوازنة: أقل درجة كلية موحّدة T للمواد الباقية توصّل للهدف */
@@ -332,16 +345,16 @@ function overall(subjects, set){
   const units = list => list.reduce((a,x)=>a+x.s.units,0);
   const weighted = (list, f) => list.reduce((a,x)=>a+x.s.units*f(x),0);
   const graded = all.filter(x=>x.total !== null);
-  const done = all.filter(x=>x.status==='passed' || x.status==='failed');
   const open = all.filter(x=>x.status==='pending' || x.status==='second');
+  const settled = all.filter(x=>!open.includes(x));
   const out = {all, open,
     average: graded.length ? clean(weighted(graded, x=>x.total) / units(graded)) : null,
     maxAverage: null, expected: null, plan: null};
   if (!all.length) return out;
   const total = units(all);
-  const doneSum = weighted(done, x=>x.total);
-  out.maxAverage = clean((doneSum + weighted(open, x=>x.sa.max + FINAL_MAX)) / total);
-  if (open.length && open.every(x=>x.status==='pending' && x.s.expected !== null))
+  const doneSum = weighted(settled, x=>x.total);
+  out.maxAverage = clean((weighted(settled, x=>x.sa.max + x.used) + weighted(open, x=>x.sa.max + FINAL_MAX)) / total);
+  if (open.length && open.every(x=>x.status==='pending' && has(x.s.expected)))
     out.expected = clean((doneSum + weighted(open, x=>x.sa.min + x.s.expected)) / total);
   if (!open.length) return out;
 
@@ -351,6 +364,34 @@ function overall(subjects, set){
   out.plan = {kind:res.kind, rows: open.map((x,i)=>(
     {...x, needTotal:res.totals[i], needFinal:Math.max(0, clean(res.totals[i] - x.sa.min))}))};
   return out;
+}
+
+/* حالة السنة: معدل مبدئي، ثم بعد الإجباري، ثم نهائي. الهدف ما ينعلن إلا بالنهائي */
+function academic(subjects, set){
+  const all = subjects.map(s=>({s, ...evaluate(s,set)}));
+  const graded = all.filter(x=>x.total !== null);
+  const units = graded.reduce((a,x)=>a+x.s.units,0);
+  const gpa = units ? clean(graded.reduce((a,x)=>a+x.s.units*x.total,0)/units) : null;
+  const count = c => subjects.filter(s=>s.course===c).length;
+  const missing = [1,2].map(c => Math.max(0, (set['n'+c] || 0) - count(c)));
+  const incomplete = all.filter(x=>x.total === null || x.partial || badScheme(x.s));
+  const mandatory = all.filter(x=>x.mandatory);
+  const mandatoryOpen = mandatory.filter(x=>!has(x.s.second));
+  const optionalOpen = all.filter(x=>!x.mandatory && x.total !== null && x.s.retake && !has(x.s.second));
+  const complete = count(1)>0 && count(2)>0 && !missing[0] && !missing[1] && !incomplete.length && !mandatoryOpen.length;
+  const below = gpa !== null && gpa < set.target - 1e-9;
+  const canImprove = complete && below && all.some(x=>!has(x.s.second) && clean(x.sa.min + FINAL_MAX) > x.total);
+  const stage = !complete ? 'provisional' : optionalOpen.length || (canImprove && !set.closed) ? 'after_mandatory' : 'final';
+  const codes = stage !== 'final' ? [] : ['FINAL_RESULT', below ? 'TARGET_NOT_ACHIEVED' : 'TARGET_ACHIEVED'];
+  /* تأثير كل دور ثاني على المعدل مقارنة بالدرجة الأصلية */
+  const seconds = graded.filter(x=>has(x.s.second)).map(x=>({...x, effect: clean(x.s.units*(x.total - x.original)/units)}));
+  return {all, gpa, missing, incomplete, mandatory, mandatoryOpen, optionalOpen, canImprove, stage, codes, seconds,
+    gap: below ? clean(set.target - gpa) : 0};
+}
+function subjectCode(x, below){
+  if (x.mandatory && !has(x.s.second)) return 'MANDATORY_RETAKE';
+  if (x.total !== null && has(x.s.second)) return 'FINAL_RESULT';
+  return x.status==='passed' && (x.s.retake || below) ? 'OPTIONAL_IMPROVEMENT' : null;
 }
 
 /* اسم المادة ووحداتها وكورسها تتبع القائمة المشتركة، والدرجات ما تنلمس.
@@ -367,6 +408,71 @@ function syncSubjects(subjects, list){
   }
   return changed;
 }
+
+/* ---------- دمج تعديلات جهازين: الأساس المشترك، وتعديلي، والمحفوظ بالسيرفر ---------- */
+const stable = v => JSON.stringify(v, (k, x) => x && typeof x==='object' && !Array.isArray(x)
+  ? Object.fromEntries(Object.keys(x).sort().map(key=>[key, x[key]])) : x);
+const same = (a, b) => stable(a) === stable(b);
+function merge3(base, mine, theirs){
+  const conflicts = [];
+  /* إذا الطرفين غيّروا نفس الخانة، يبقى المحفوظ بالسيرفر ونحتفظ بقيمتي حتى أقدر أرجّعها */
+  const fields = (b = {}, m = {}, t = {}, id, name) => {
+    const out = {};
+    for (const key of new Set([...Object.keys(t), ...Object.keys(m)])){
+      let v;
+      if (same(m[key], t[key]) || same(m[key], b[key])) v = t[key];
+      else if (same(t[key], b[key])) v = m[key];
+      else { v = t[key]; conflicts.push({id, name, key, mine:m[key]}); }
+      if (v !== undefined) out[key] = v;
+    }
+    return out;
+  };
+  const byId = list => new Map((list || []).map(s=>[s.id, s]));
+  const B = byId(base.subjects), M = byId(mine.subjects), T = byId(theirs.subjects);
+  const subjects = [];
+  for (const id of new Set([...T.keys(), ...M.keys()])){
+    const b = B.get(id), m = M.get(id), t = T.get(id);
+    if (m && t) subjects.push(fields(b, m, t, id, t.name));
+    else if (m){ if (!b || !same(m, b)) subjects.push(m); }   /* جديدة عندي، أو انحذفت هناك وأنا معدلها */
+    else if (!b || !same(t, b)) subjects.push(t);
+  }
+  return {conflicts, state:{
+    profile: fields(base.profile, mine.profile, theirs.profile, 'profile', 'الملف الشخصي'),
+    settings: fields(base.settings, mine.settings, theirs.settings, 'settings', 'الإعدادات'),
+    subjects}};
+}
+
+/* يفحص ملف النسخة كله قبل ما نلمس أي شي. يرجّع سبب الرفض أو نص فارغ */
+function checkBackup(raw){
+  const obj = v => !!v && typeof v === 'object' && !Array.isArray(v);
+  const num = (v,lo,hi) => typeof v === 'number' && v >= lo && v <= hi;
+  const opt = (v,lo,hi) => v === undefined || v === null || num(v,lo,hi);
+  const int = (v,lo,hi) => Number.isInteger(v) && v >= lo && v <= hi;
+  if (!obj(raw) || !Array.isArray(raw.subjects)) return 'الملف ما بيه قائمة مواد.';
+  if (raw.version !== undefined && raw.version !== 1 && raw.version !== 2) return 'النسخة من إصدار أحدث من هذا البرنامج.';
+  if (raw.subjects.length > 60) return 'عدد المواد أكثر من 60.';
+  if (raw.profile !== undefined && !obj(raw.profile)) return 'الملف الشخصي مو بالشكل الصحيح.';
+  const set = raw.settings ?? {};
+  if (!obj(set) || !opt(set.pass,0,100) || !opt(set.target,0,100) || !opt(set.n1,0,30) || !opt(set.n2,0,30)) return 'الإعدادات بيها قيمة غلط.';
+  const ids = new Set(), names = new Set();
+  for (const [i, s] of raw.subjects.entries()){
+    if (!obj(s) || typeof s.name !== 'string' || !s.name.trim()) return `المادة رقم ${i+1} بدون اسم.`;
+    const bad = what => `مادة "${s.name.slice(0,40)}": ${what}.`;
+    if (s.course !== 1 && s.course !== 2) return bad('رقم الكورس غلط');
+    if (!num(s.units, .5, 20)) return bad('عدد الوحدات لازم بين 0.5 و 20');
+    if (s.mode !== undefined && s.mode !== 'detail' && s.mode !== 'direct') return bad('طريقة السعي غير معروفة');
+    if (!opt(s.direct,0,30)) return bad('السعي لازم بين 0 و 30');
+    if (![s.final, s.second, s.expected, s.expected2].every(v=>opt(v,0,70))) return bad('درجة النهائي لازم بين 0 و 70');
+    if (!Array.isArray(s.comps) || s.comps.length > 12) return bad('مكونات السعي غلط');
+    const okComp = c => obj(c) && typeof c.name === 'string' && num(c.weight,0,30) && opt(c.max,1,1000)
+      && int(c.n,1,15) && int(c.k,1,c.n) && Array.isArray(c.scores) && c.scores.length <= 15 && c.scores.every(v=>opt(v,0,1000));
+    if (!s.comps.every(okComp)) return bad('مكونات السعي بيها قيمة غلط');
+    if (s.id !== undefined){ if (ids.has(s.id)) return bad('مكررة بالملف'); ids.add(s.id); }
+    const key = s.course + '\n' + s.name.trim();
+    if (names.has(key)) return bad('مكررة بنفس الكورس'); names.add(key);
+  }
+  return '';
+}
 </script>
 
 <script>
@@ -382,7 +488,7 @@ const COURSE = {1:'الكورس الأول', 2:'الكورس الثاني'};
 
 const comp = (name, weight, n=1, k=1, scores=[]) => ({id:uid(), name, weight, max:weight||10, n, k, scores});
 const subject = (name, course, extra={}) => ({id:uid(), name, teacher:'', retake:false, course, units:2, mode:'detail', direct:null,
-  comps:[comp('امتحان الميد',15), comp('السيمينار',10), comp('الكويزات',5)], final:null, second:null, expected:null, ...extra});
+  comps:[comp('امتحان الميد',15), comp('السيمينار',10), comp('الكويزات',5)], final:null, second:null, expected:null, expected2:null, ...extra});
 
 const isId = v => typeof v === 'string' && /^[a-z0-9]{1,12}$/.test(v);
 /* يقبل البيانات المخزّنة أو المستوردة فقط بالشكل المتوقع */
@@ -396,11 +502,12 @@ function sanitize(d){
   for (const key of Object.keys(profile)) if (key!=='photo' && typeof p[key]==='string') profile[key] = p[key].slice(0,60);
   /* الصورة تُقبل فقط كصورة صغيرة مولّدة داخل البرنامج */
   if (typeof p.photo==='string' && p.photo.length<=80000 && /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(p.photo)) profile.photo = p.photo;
-  return {profile, settings:{pass, target, basis:d.settings?.basis==='final'?'final':'first', improve:d.settings?.improve==='best'?'best':'last'}, subjects:d.subjects.slice(0,60).map(s=>({
+  const count = (v, def) => Number.isInteger(v) && v>=0 && v<=30 ? v : def;
+  return {profile, settings:{pass, target, basis:d.settings?.basis==='final'?'final':'first', n1:count(d.settings?.n1, 7), n2:count(d.settings?.n2, 6), closed:d.settings?.closed===true}, subjects:d.subjects.slice(0,60).map(s=>({
     id:keep(s.id), ...(isId(s.cat) ? {cat:s.cat} : {}), ...(s.ownTeacher === true ? {ownTeacher:true} : {}),
     name:text(s.name,'مادة'), teacher:text(s.teacher,''), retake:s.retake===true, course:s.course===2?2:1, units:num(s.units,0.5,20,2),
     mode:s.mode==='direct'?'direct':'detail', direct:num(s.direct,0,30,null),
-    final:num(s.final,0,70,null), second:num(s.second,0,70,null), expected:num(s.expected,0,70,null),
+    final:num(s.final,0,70,null), second:num(s.second,0,70,null), expected:num(s.expected,0,70,null), expected2:num(s.expected2,0,70,null),
     comps:(Array.isArray(s.comps)?s.comps:[]).slice(0,12).map(c=>{
       const weight = num(c.weight,0,30,0), max = num(c.max,1,1000,weight||10), n = Math.round(num(c.n,1,15,1));
       return {id:keep(c.id), name:text(c.name,'مكوّن'), weight, max, n,
@@ -411,7 +518,7 @@ function sanitize(d){
 }
 
 const emptyProfile = () => ({name:'', stage:'', university:'', college:'', dept:'', year:'', photo:''});
-const blank = () => ({settings:{pass:60,target:70,basis:'first',improve:'last'}, subjects:[], profile:emptyProfile()});
+const blank = () => ({settings:{pass:60,target:70,basis:'first',n1:7,n2:6,closed:false}, subjects:[], profile:emptyProfile()});
 let state = blank();
 let course = 1, editing = null;
 /* ---------- التخزين: داخل Claude حسابه، وعلى الموقع حساب Google إذا سجّل دخوله، وإلا هذا المتصفح ---------- */
@@ -420,6 +527,8 @@ const hosted = typeof window.claude?.use === 'function';
 const FIREBASE = {apiKey:'AIzaSyAIDUWF3fVOsH_n7PSBLGMsHoCqFU_CBbk', authDomain:'moaddali-2c8fc.firebaseapp.com',
   projectId:'moaddali-2c8fc', appId:'1:818804264210:web:cd3c359a4550daa623f7cb'};
 const FB_SDK = 'https://www.gstatic.com/firebasejs/13.5.0/';
+/* App Check: فارغ = معطّل. حط مفتاح reCAPTCHA v3 هنا بعد تسجيله بالكونسول، وابنِ من جديد */
+const APPCHECK_KEY = '';
 let web = null, account = null, stopListening = null, accountNote = '', accountError = '', blockedByPolicy = '';
 document.addEventListener('securitypolicyviolation', e => { blockedByPolicy = 'CSP ' + e.effectiveDirective + ' ' + e.blockedURI; });
 const PRIVACY = 'المستخدمين الثانين ما يشوفون درجاتك. مدير الموقع يقدر يشوف حسابك ودرجاتك.';
@@ -474,16 +583,50 @@ function save(){
   }
   showSync();
 }
+let rev = 0, waiting = null;   /* آخر إصدار معروف بالسيرفر، ولقطة وصلت أثناء الحفظ */
+async function push(doc, json){
+  if (doc.commit) return doc.commit(json, lastJson);
+  await doc.set({json}); return {json, rev:0, conflicts:[]};
+}
+function refresh(){
+  render();
+  if (editing){ if (current()) drawSheet(); else $('sheet').close(); }
+}
+function adopt(sent, out){
+  lastJson = out.json; rev = out.rev || rev;
+  if (out.json !== sent){
+    /* صار تعديل من جهاز ثاني: تعديلاتي اللي كتبتها أثناء الحفظ تنحط فوق النتيجة المدموجة */
+    const read = t => sanitize(JSON.parse(t));
+    state = sanitize(merge3(read(sent), sanitize(state), read(out.json)).state);
+    if (JSON.stringify(state) !== out.json) dirty = true;
+    refresh();
+  }
+  if (out.conflicts.length) askConflicts(out.conflicts);
+}
+const KEY_LABEL = {name:'الاسم', teacher:'الأستاذ', units:'الوحدات', course:'الكورس', mode:'طريقة السعي', direct:'السعي', comps:'مكونات السعي', final:'النهائي', second:'الدور الثاني', retake:'اختيار التحسين', pass:'درجة النجاح', target:'المعدل المطلوب', basis:'حساب رسوب الكورس الأول', n1:'مواد الكورس الأول', n2:'مواد الكورس الثاني', closed:'اعتماد المعدل', photo:'الصورة'};
+async function askConflicts(list){
+  const who = account, shown = list.filter(c => c.key !== 'expected' && c.key !== 'expected2');
+  if (!shown.length) return;
+  const what = shown.slice(0,5).map(c => `${c.name}: ${KEY_LABEL[c.key] || c.key}`).join('، ') + (shown.length>5 ? ` و ${shown.length-5} غيرها` : '');
+  if (!await ask(`تغيّرت من جهازين: ${what}. بقيت القيمة اللي انحفظت أولاً. تعتمد قيمة هذا الجهاز بدالها؟`, 'اعتمد قيمة هذا الجهاز') || account !== who) return;
+  for (const c of list){
+    const target = c.id==='profile' ? state.profile : c.id==='settings' ? state.settings : state.subjects.find(x=>x.id===c.id);
+    if (target) target[c.key] = c.mine;
+  }
+  state = sanitize(state); save(); refresh();
+}
 async function flush(){
   if (!cloudDoc || !ready || writing || !dirty) return;
-  const doc = cloudDoc;
+  const doc = cloudDoc, sent = JSON.stringify(state);
   clearTimeout(saveTimer);
-  writing = true; dirty = false; lastJson = JSON.stringify(state);
+  writing = true; dirty = false;
   try {
-    await doc.set({json:lastJson});
+    const out = await push(doc, sent);
     if (doc !== cloudDoc) return;
     writing = false;
     if (saveError){ saveError = false; render(); }
+    adopt(sent, out);
+    if (waiting){ const snap = waiting; waiting = null; if (!dirty && snap.data().rev > rev) onRemote(snap); }
     if (dirty) flush();
   } catch(e){
     if (doc !== cloudDoc) return;
@@ -494,10 +637,12 @@ async function flush(){
 }
 function onRemote(snap){
   /* لا نسمح بالتعديل قبل ما يجي جواب مؤكد، حتى لا نكتب فوق البيانات المحفوظة */
-  if (snap.metadata.fromCache || writing || dirty) return;
+  if (snap.metadata.fromCache) return;
+  if (writing || dirty){ if (snap.exists) waiting = snap; return; }
   let changed = false;
   if (snap.exists){
     const json = snap.data().json;
+    rev = snap.data().rev || 0;
     if (json !== lastJson){
       try { state = sanitize(JSON.parse(json)); lastJson = json; changed = true; }
       catch(e){ loadNote = 'البيانات المحفوظة ما انقرأت، وما راح نكتب فوقها.'; ready = false; render(); return; }
@@ -509,7 +654,7 @@ function onRemote(snap){
   if (editing){ if (current()) drawSheet(); else $('sheet').close(); }
   if (first && account){
     const hasData = snap.exists && state.subjects.length > 0;
-    if (!snap.exists || !snap.data().email){ lastJson = ''; save(); flush(); }
+    if (!snap.exists || !snap.data().email){ save(); flush(); }
     offerGuest(hasData);
   }
   applyCatalog();
@@ -548,7 +693,7 @@ function watchDeletion(user){
     const login = Number((await user.getIdTokenResult()).claims.auth_time) * 1000;
     if (account !== user || login > at) return;
     clearTimeout(saveTimer); ready = false; writing = dirty = false; cloudDoc = {set: async () => {}};
-    goneNote = 'مدير الموقع حذف بيانات هذا الحساب.';
+    goneNote = 'بيانات هذا الحساب انحذفت.';
     web.au.signOut(web.auth);
   }, () => {});
 }
@@ -556,7 +701,7 @@ function watchDeletion(user){
 function useAccount(user){
   if (!user && !account){ showSync(); return; }
   stopListening?.(); stopListening = null;
-  clearTimeout(saveTimer); writing = dirty = saveError = false; lastJson = ''; loadNote = accountNote = '';
+  clearTimeout(saveTimer); writing = dirty = saveError = false; lastJson = ''; loadNote = accountNote = ''; rev = 0; waiting = null;
   account = user; cloudDoc = null; state = blank();
   stopCatalog?.(); stopCatalog = null; catalog = []; isAdmin = hasKey = false;
   users = viewing = editKey = null; ideas = []; $('sheetBody').innerHTML = '';
@@ -567,7 +712,19 @@ function useAccount(user){
   if (!user){ loadLocal(); ready = true; render(); showSync(); return; }
   ready = false;
   const ref = web.fs.doc(web.db, 'users', user.uid);
-  cloudDoc = {set: data => web.fs.setDoc(ref, {...data, email:user.email, name:(user.displayName || '').slice(0,200), updatedAt:web.fs.serverTimestamp()})};
+  /* الحفظ داخل معاملة: إذا السيرفر تغيّر من آخر قراءة، ندمج بدل ما نكتب فوقه */
+  cloudDoc = {commit: (json, base) => web.fs.runTransaction(web.db, async tx => {
+    const snap = await tx.get(ref), data = snap.exists() ? snap.data() : null;
+    let out = json, conflicts = [];
+    if (data && data.json !== base && data.json !== json){
+      const read = t => sanitize(JSON.parse(t));
+      const merged = merge3(base ? read(base) : blank(), read(json), read(data.json));
+      out = JSON.stringify(sanitize(merged.state)); conflicts = merged.conflicts;
+    }
+    const next = (data?.rev || 0) + 1;
+    tx.set(ref, {json:out, rev:next, email:user.email, name:(user.displayName || '').slice(0,200), updatedAt:web.fs.serverTimestamp()});
+    return {json:out, rev:next, conflicts};
+  })};
   watchDeletion(user);
   stopCatalog = web.fs.onSnapshot(web.fs.doc(web.db, 'catalog', 'subjects'), snap => {
     catalog = cleanCatalog(snap.data()?.list);
@@ -591,6 +748,10 @@ async function initAccount(){
   try {
     const [app, au, store] = await Promise.all(['app','auth','firestore'].map(m => import(FB_SDK + 'firebase-' + m + '.js')));
     const fb = app.initializeApp(FIREBASE);
+    if (APPCHECK_KEY){
+      const check = await import(FB_SDK + 'firebase-app-check.js');
+      check.initializeAppCheck(fb, {provider:new check.ReCaptchaV3Provider(APPCHECK_KEY), isTokenAutoRefreshEnabled:true});
+    }
     web = {au, fs:store, auth:au.getAuth(fb), db:store.getFirestore(fb)};
     au.onAuthStateChanged(web.auth, useAccount);
   } catch(e){
@@ -602,8 +763,8 @@ async function initAccount(){
 }
 function pushNow(){
   if (!cloudDoc || !ready || !dirty) return;
-  clearTimeout(saveTimer); dirty = false; lastJson = JSON.stringify(state);
-  cloudDoc.set({json:lastJson}).catch(()=>{});
+  clearTimeout(saveTimer); dirty = false;
+  push(cloudDoc, JSON.stringify(state)).catch(()=>{});
 }
 /* لازم تنفتح النافذة مباشرة من الضغطة، حتى لا يمنعها المتصفح */
 function signIn(){
@@ -693,10 +854,23 @@ function ruler(sa, gained, set, needPass){
 }
 
 function chip(x, set=state.settings){
-  if (x.status==='passed') return x.total >= set.target ? '<span class="chip ok">✓ ناجح</span>' : `<span class="chip warn">✓ ناجح، تحت ${fmt(set.target)}</span>`;
-  if (x.status==='second') return '<span class="chip bad">! دور ثاني</span>';
+  if (x.status==='passed'){
+    if (x.s.second !== null) return `<span class="chip ${x.total >= set.target ? 'ok' : 'warn'}">✓ ناجح بالدور الثاني</span>`;
+    if (x.s.retake) return '<span class="chip info">↻ تحسين اختياري</span>';
+    return x.total >= set.target ? '<span class="chip ok">✓ ناجح</span>' : `<span class="chip warn">✓ ناجح، تحت ${fmt(set.target)}</span>`;
+  }
+  if (x.status==='second') return '<span class="chip bad">! دور ثاني إجباري</span>';
   if (x.status==='failed') return '<span class="chip bad">✕ راسب</span>';
+  if (x.status==='incomplete') return '<span class="chip warn">… السعي ناقص</span>';
   return '<span class="chip info">… بانتظار النهائي</span>';
+}
+/* بعد الدور الثاني: الدرجة الأولى والثانية والمعتمدة، وأثرها على المعدل */
+function secondLine(x, subjects, set){
+  if (x.total === null || x.s.second === null) return '';
+  const found = academic(subjects, set).seconds.find(y => y.s.id === x.s.id);
+  if (!found) return '';
+  const sign = found.effect > 0 ? '+' : found.effect < 0 ? '−' : '';
+  return `<p class="muted num second-line">الدرجة الأولى ${fmt(x.original)} · الدور الثاني ${fmt(x.total)} · المعتمدة ${fmt(x.total)} من 100 · ${fmt(x.s.units)} وحدات · أثرها على المعدل <bdi dir="ltr">${sign}${fmt(Math.abs(found.effect))}</bdi></p>`;
 }
 const needText = (need) => need <= 0 ? 'مضمون' : need > FINAL_MAX ? 'غير ممكن' : `${up(need)} من 70`;
 
@@ -705,6 +879,7 @@ function stats(s, x, set=state.settings){
   let two, three;
   if (x.status==='pending'){ two=['تحتاج حتى تنجح', needText(x.needPass)]; three=[`حتى توصل ${fmt(set.target)}`, needText(x.needTarget)]; }
   else if (x.status==='second'){ two=['الدرجة الحالية', fmt(x.total)]; three=['تحتاج بالدور الثاني', needText(x.needPass)]; }
+  else if (x.status==='incomplete'){ two=['الدرجة لحد الآن', fmt(x.total)]; three=['النتيجة', 'أكمل السعي']; }
   else { two=['النهائي', fmt(x.used)+' من 70']; three=['الدرجة الكلية', fmt(x.total)+' من 100']; }
   return `<dl class="stats num">
     <div><dt>${x.sa.complete?'السعي':'السعي لحد الآن'}</dt><dd>${sa} من 30</dd></div>
@@ -731,31 +906,55 @@ function renderOverview(o){
       </div></div>`;
     return;
   }
-  const allDone = !o.open.length, imp = improvement(state.subjects, set);
-  const hasSecond = state.subjects.some(s=>s.course===2);
+  const allDone = !o.open.length, imp = improvement(state.subjects, set), a = academic(state.subjects, set);
+  const hasSecond = state.subjects.some(s=>s.course===2), t = fmt(set.target);
+  const lost = fc?.lost || o.all.some(x=>x.status==='failed');
+  const todo = [
+    a.missing[0] ? `باقي ${a.missing[0]} من مواد الكورس الأول ما مضافة` : '',
+    a.missing[1] ? `باقي ${a.missing[1]} من مواد الكورس الثاني ما مضافة` : '',
+    a.incomplete.length ? `${a.incomplete.length} من المواد درجاتها ناقصة` : ''
+  ].filter(Boolean);
   let verdict, cls;
   if (fc?.lost){ verdict=`رسبت بـ ${fc.failed} من ${fc.n} مواد بالكورس الأول، فالسنة غير معبورة. لازم تنجح بـ ${fc.need} على الأقل.`; cls='bad'; }
   else if (o.all.some(x=>x.status==='failed')){ verdict='أكو مادة راسب بيها بالدور الثاني، فالسنة غير معبورة.'; cls='bad'; }
+  else if (a.stage === 'final'){
+    if (a.codes.includes('TARGET_ACHIEVED')){ verdict='مبروك، عبرت السنة الأولى.'; cls='ok'; }
+    else { verdict=`معدلك النهائي أقل من ${t} بـ ${up(a.gap)}، فالسنة غير معبورة.`; cls='bad'; }
+  }
+  else if (a.mandatoryOpen.length){
+    verdict = `عندك ${a.mandatoryOpen.length} من المواد بالدور الثاني (إجباري). المعدل ما يصير نهائي قبل ما تدخل نتائجها.`
+      + (imp && imp.maxAll < set.target - 1e-9 ? ` وحتى بأقصى الدرجات المعدل ${fmt(imp.maxAll)}.` : '');
+    cls='warn';
+  }
   else if (imp){
     cls = 'warn';
     verdict = imp.maxAll >= set.target - 1e-9
-      ? `معدلك تحت ${fmt(set.target)}، وتكدر توصله بالدور الثاني. اختار المواد من قسم تحسين المعدل.`
-      : `حتى بتحسين كل المواد أقصى معدل ${fmt(imp.maxAll)}، أقل من ${fmt(set.target)}.`;
+      ? `معدلك تحت ${t}، وتكدر توصله بالدور الثاني. اختار المواد من قسم تحسين المعدل.`
+      : `حتى بتحسين كل المواد أقصى معدل ${fmt(imp.maxAll)}، أقل من ${t}.`;
+  }
+  else if (a.stage === 'after_mandatory'){
+    verdict = a.optionalOpen.length ? `باقي ${a.optionalOpen.length} من مواد التحسين اللي اخترتها بلا نتيجة.` : `معدلك تحت ${t}. اعتمده إذا ما راح تحسّن أي مادة.`;
+    cls='warn';
   }
   else if (allDone && !hasSecond){ verdict='خلصت مواد الكورس الأول. أضف مواد الكورس الثاني حتى تكتمل الصورة.'; cls='info'; }
-  else if (allDone){
-    if (o.average >= set.target){ verdict='مبروك، عبرت السنة الأولى.'; cls='ok'; }
-    else { verdict=`معدلك أقل من ${fmt(set.target)} بـ ${up(set.target-o.average)}، فالسنة غير معبورة.`; cls='bad'; }
-  } else if (o.maxAverage < set.target){ verdict=`حتى بالدرجة الكاملة أقصى معدل ${fmt(o.maxAverage)}، أقل من ${fmt(set.target)}.`; cls='bad'; }
-  else if (o.average !== null && o.average < set.target){ verdict=`معدلك حالياً تحت ${fmt(set.target)}، بس بعدك تكدر توصله. شوف الخطة.`; cls='warn'; }
-  else { verdict=`باقي ${o.open.length} من المواد بدون نتيجة نهائية.`; cls='info'; }
+  else if (!allDone && o.maxAverage < set.target && !a.missing[0] && !a.missing[1]){ verdict=`حتى بالدرجة الكاملة أقصى معدل ${fmt(o.maxAverage)}، أقل من ${t}.`; cls='bad'; }
+  else if (o.average !== null && o.average < set.target){ verdict=`معدلك حالياً تحت ${t}، بس بعدك تكدر توصله. شوف الخطة.`; cls='warn'; }
+  else if (!allDone){ verdict=`باقي ${o.open.length} من المواد بدون نتيجة نهائية.`; cls='info'; }
+  else { verdict='المواد اللي أدخلتها خلصت، بس المعدل مبدئي لين تكمل الناقص.'; cls='info'; }
+  const label = a.stage === 'final' ? 'معدلك النهائي'
+    : a.stage === 'after_mandatory' ? (a.mandatory.length ? 'معدلك بعد الدور الثاني الإجباري' : 'معدلك بعد الدور الأول')
+    : 'معدلك المبدئي (مو نهائي)';
+  const goal = a.stage !== 'final' || lost ? '' : a.codes.includes('TARGET_ACHIEVED') ? '<span class="chip ok">✓ الهدف تحقق</span>' : '<span class="chip bad">✕ الهدف ما تحقق</span>';
+  const action = lost ? '' : a.stage === 'after_mandatory' ? '<button data-act="closeYear">اعتمد المعدل النهائي</button>'
+    : a.stage === 'final' && set.closed && a.canImprove ? '<button class="plain" data-act="reopen">أريد أحسّن بعد</button>' : '';
   const courseAvg = c => { const a = overall(state.subjects.filter(s=>s.course===c), set).average; return a===null?'—':fmt(a); };
   const avg = o.average;
   $('overview').innerHTML = `<div class="card">
-    <div class="muted">${allDone?'معدلك النهائي':'معدلك لحد الآن (المواد المنتهية)'}</div>
+    <div class="row"><span class="muted">${label}</span>${goal}</div>
     <div class="hero-num num">${avg===null?'—':fmt(avg)}</div>
     ${ruler(avg ?? 0, null, set, 0)}
     <div class="alert ${cls}" role="status"><span>${verdict}</span></div>
+    ${a.stage === 'provisional' && todo.length ? `<p class="muted num">${todo.join(' · ')}</p>` : ''}${action}
     <div class="row muted num"><span>${COURSE[1]}: ${courseAvg(1)}</span><span>${COURSE[2]}: ${courseAvg(2)}</span><span>أقصى معدل ممكن: ${fmt(imp ? imp.maxAll : o.maxAverage)}</span></div>
     <div class="muted num">المعدل موزون بالوحدات. مجموع وحدات موادك: ${fmt(state.subjects.reduce((a,s)=>a+s.units,0))}</div>
     ${o.expected!==null ? `<div class="row" style="margin-top:.5rem"><span>معدلك حسب توقعاتك</span><strong class="num">${fmt(o.expected)}</strong></div>`:''}
@@ -775,12 +974,19 @@ function renderAlerts(o){
     const n = `<strong><bdi>${esc(x.s.name)}</bdi></strong>: `;
     if (x.s.mode==='detail' && Math.abs(x.sa.weights-30) > 0.001) add(0,'warn','!', n+`مجموع نسب السعي ${fmt(x.sa.weights)} وليس 30، عدّلها.`);
     if (x.status==='failed') add(1,'bad','✕', n+`راسب (${fmt(x.total)}).`);
-    else if (x.status==='second') add(1,'bad','!', n+`دور ثاني، تحتاج ${needText(x.needPass)}.`);
+    else if (x.status==='second') add(1,'bad','!', n+`دور ثاني إجباري، تحتاج ${needText(x.needPass)}.`);
+    else if (x.status==='incomplete') add(1,'warn','!', n+'السعي ناقص، وهو اللي يحدد ناجح أو دور ثاني. أكمله (اكتب 0 إذا غبت).');
     else if (x.status==='pending' && x.needPass > 45) add(2,'bad','!', n+`مادة خطرة، تحتاج ${needText(x.needPass)} بالنهائي حتى تنجح.`);
     else if (x.status==='pending' && x.needTarget > 50) add(3,'warn','▲', n+`حتى توصل ${fmt(set.target)} تحتاج ${needText(x.needTarget)}.`);
     else if (x.status==='passed' && x.total < set.target) add(4,'warn','▼', n+`ناجح بـ ${fmt(x.total)}، تنقص عن ${fmt(set.target)} بـ ${up(set.target-x.total)} وتسحب معدلك للأسفل.`);
     if (x.s.mode==='detail' && x.s.comps.some(c=>c.scores.some(v=>v > c.max))) add(0,'warn','!', n+'أكو درجة أكبر من الرقم اللي يصحّح منه الأستاذ. صحّحها.');
     if (x.s.final!==null && !x.sa.complete) add(5,'info','i', n+'أدخلت النهائي والسعي ناقص، الخانات الفارغة محسوبة صفر.');
+  }
+  const seen = new Set();
+  for (const x of o.all){
+    const key = x.s.course + '\n' + x.s.name.trim();
+    if (seen.has(key)) add(0,'warn','!', `<strong><bdi>${esc(x.s.name)}</bdi></strong>: مكررة بنفس الكورس، وتنحسب مرتين بالمعدل.`);
+    seen.add(key);
   }
   if (fc && !fc.lost && !fc.secured && fc.failed===fc.allowed)
     add(0,'bad','!',`<strong>انتبه:</strong> أي رسوب جديد بالكورس الأول يعني رسوب السنة. لازم تنجح بكل الباقي (${fc.waiting}).`);
@@ -795,21 +1001,25 @@ function renderImprove(imp){
   const needed = Object.fromEntries(imp.rows.map(r=>[r.s.id, r]));
   const message = imp.maxAll < set.target - 1e-9 ? `حتى لو حسّنت كل المواد، أقصى معدل ${fmt(imp.maxAll)}.`
     : imp.kind==='none' ? 'اختار مادة أو أكثر.'
-    : imp.kind==='impossible' ? `هاي المواد ما تكفي، أقصى معدل وياها ${fmt(imp.maxChosen)}. ضيف مادة.`
+    : imp.kind==='impossible' ? `هاي المواد ما تكفي${imp.projected===null?'':' حسب توقعاتك'}، أقصى معدل وياها ${fmt(imp.maxChosen)}. ضيف مادة.`
     : `إذا جبت المطلوب بالمواد المختارة يصير معدلك ${t}.`;
-  $('plan').innerHTML = `<h2>تحسين المعدل (دور ثاني)</h2><div class="card">
-    <p style="margin-top:0">معدلك ${fmt(imp.average)} والمطلوب ${t}. اختار المواد اللي تمتحنها من جديد؛ سعيك يبقى والنهائي بس يتغير.</p>
-    <button data-act="suggest">اقترح لي المواد</button>
-    ${imp.cand.map(x=>{
-      const r = needed[x.s.id], must = x.status==='second';
-      const right = !r ? '' : r.needTotal <= x.total + 1e-6 ? 'ما تحتاج تحسنها' : `تحتاج ${needText(r.needFinal)}`;
-      return `<label class="plan-row pick">
+  const row = x => {
+    const r = needed[x.s.id], must = x.status==='second';
+    const right = !r ? '' : r.guess!==null ? `توقعك ${fmt(x.s.expected2)} من 70` : r.needTotal <= x.total + 1e-6 ? 'ما تحتاج تحسنها' : `تحتاج ${needText(r.needFinal)}`;
+    return `<div class="retake"><label class="plan-row pick">
         <input type="checkbox" data-retake="${x.s.id}" ${r?'checked':''} ${must?'disabled':''}>
-        <span class="grow"><bdi>${esc(x.s.name)}</bdi><br><span class="muted num">نهائيك ${fmt(x.used)} من 70، الكلي ${fmt(x.total)}${must?'، دور ثاني إجباري':''}</span></span>
-        <strong class="num">${right}</strong></label>`;
-    }).join('')}
-    <p role="status" style="margin:.75rem 0 .25rem;font-weight:700">${message}</p>
-    <p class="muted" style="margin:0">${set.improve==='best' ? 'تنحسب الأعلى من درجتيك.' : 'انتبه: محسوبة على أن الدرجة الجديدة هي اللي تنحسب حتى لو طلعت أقل.'} بعد الامتحان اكتب الدرجة داخل المادة.</p></div>`;
+        <span class="grow"><bdi>${esc(x.s.name)}</bdi><br><span class="muted num">نهائيك ${fmt(x.used)} من 70، الكلي ${fmt(x.total)}، ${fmt(x.s.units)} وحدات</span></span>
+        <strong class="num">${right}</strong></label>
+      ${r ? `<label class="guess">توقعك بالدور الثاني من 70 (اختياري)<input type="text" inputmode="decimal" autocomplete="off" data-guess="${x.s.id}" value="${esc(x.s.expected2 ?? '')}"></label>` : ''}</div>`;
+  };
+  const must = imp.cand.filter(x=>x.status==='second'), may = imp.cand.filter(x=>x.status!=='second');
+  $('plan').innerHTML = `<h2>الدور الثاني</h2><div class="card">
+    <p style="margin-top:0">معدلك ${fmt(imp.average)} والمطلوب ${t}. سعيك يبقى والنهائي بس يتغير.</p>
+    ${must.length ? `<h3>إجباري (أقل من ${fmt(set.pass)})</h3>${must.map(row).join('')}` : ''}
+    ${may.length ? `<h3>تحسين اختياري</h3><button data-act="suggest">اقترح أقل عدد مواد</button>${may.map(row).join('')}` : ''}
+    <p role="status" id="planNote" style="margin:.75rem 0 .25rem;font-weight:700">${message}</p>
+    ${imp.projected===null ? '' : `<p class="num" style="margin:.25rem 0">المعدل حسب توقعاتك: <strong>${fmt(imp.projected)}</strong></p>`}
+    <p class="muted" style="margin:0">انتبه: درجة الدور الثاني تحل محل الأولى حتى لو أقل، وإذا نزل الكلي تحت ${fmt(set.pass)} تصير المادة راسبة. بعد الامتحان اكتب الدرجة داخل المادة.</p></div>`;
 }
 
 function renderPlan(o){
@@ -835,7 +1045,7 @@ function renderList(o){
       <span class="row"><span class="name"><bdi>${esc(s.name)}</bdi></span>${chip(x)}</span>
       <span class="muted">${s.teacher ? `<bdi>${esc(s.teacher)}</bdi> · ` : ''}${fmt(s.units)} وحدات</span>
       ${ruler(x.sa.min, gained, state.settings, x.status==='pending'?x.needPass:0)}
-      ${stats(s,x)}</button>`;
+      ${stats(s,x)}${secondLine(x, state.subjects, state.settings)}</button>`;
   }).join('') + `<button class="primary" data-act="add" style="width:100%">إضافة مادة إلى ${COURSE[course]}</button>
     ${rows.length?'<p class="muted">الأزرق الغامق سعيك، الفاتح درجة النهائي، والمخطّط هو الباقي حتى النجاح.</p>':''}`;
 }
@@ -897,7 +1107,7 @@ function drawSheet(){
     <h2>الامتحان النهائي</h2>
     <div class="card">
       ${numField('درجة النهائي من 70 (اتركها فارغة إذا ما امتحنت)','final',s.final,0,70)}
-      <div id="secondBox" style="margin-top:.6rem">${numField('درجة الدور الثاني أو التحسين من 70','second',s.second,0,70)}</div>
+      <div id="secondBox" style="margin-top:.6rem">${numField('<span id="secondLbl">درجة الدور الثاني من 70</span>','second',s.second,0,70)}<p class="muted" style="margin:.35rem 0 0">تحل محل النهائي الأول حتى لو أقل، والأولى تبقى محفوظة.</p></div>
       <div id="whatIf" style="margin-top:.6rem">
         <label for="slider">جرّب: لو جبت بالنهائي <strong class="num" id="expVal"></strong></label>
         <input type="range" id="slider" min="0" max="70" step="1" value="${s.expected ?? Math.min(70, Math.ceil(evaluate(s,state.settings).needPass))}">
@@ -912,9 +1122,9 @@ function drawSheet(){
 
 /* يحدّث الأرقام فقط، حتى لا يضيع مؤشر الكتابة */
 function updateSheet(){
-  const s = current(), x = evaluate(s, state.settings);
+  const s = current(), x = {s, ...evaluate(s, state.settings)};
   $('result').innerHTML = `<div class="row"><h3>النتيجة</h3>${chip(x)}</div>
-    ${ruler(x.sa.min, x.used, state.settings, x.status==='pending'?x.needPass:0)}${stats(s,x)}`;
+    ${ruler(x.sa.min, x.used, state.settings, x.status==='pending'?x.needPass:0)}${stats(s,x)}${secondLine(x, state.subjects, state.settings)}`;
   const total = document.querySelector('#saaiTotal');
   if (total){
     const w = clean(x.sa.weights), off = Math.abs(w-30) > 0.001;
@@ -935,6 +1145,7 @@ function updateSheet(){
     }
     el.textContent = p.complete ? `يساوي ${fmt(p.min)} من ${fmt(c.weight)}` : `لحد الآن ${fmt(p.min)} من ${fmt(c.weight)}، أقصى ممكن ${fmt(p.max)}`;
   });
+  $('secondLbl').textContent = x.mandatory ? 'درجة الدور الثاني (إجباري) من 70' : 'درجة التحسين بالدور الثاني من 70';
   $('secondBox').hidden = !(x.status==='second' || s.second!==null || (s.final!==null && improvement(state.subjects, state.settings)));
   $('whatIf').hidden = s.final!==null;
   $('expVal').textContent = s.expected===null ? '' : `${s.expected} من 70`;
@@ -955,7 +1166,13 @@ function onSheetInput(e){
   if (path === 'teacher' && s.cat) s.ownTeacher = true;
   const keys = path.split('.'), last = keys.pop();
   const obj = keys.reduce((o,k)=>o[k], s);
-  if (el.dataset.lo === undefined){ obj[last] = el.value; }
+  if (el.dataset.lo === undefined){
+    if (path === 'name' && !el.value.trim()){
+      el.setAttribute('aria-invalid', true); el.closest('.card').appendChild($('err'));
+      $('err').textContent = 'اسم المادة ما يصير فارغ. الاسم السابق باقي.'; return;
+    }
+    el.setAttribute('aria-invalid', false); $('err').textContent = ''; obj[last] = el.value;
+  }
   else {
     const v = parseNum(el.value), lo = +el.dataset.lo, hi = +el.dataset.hi;
     const required = last==='weight' || last==='max' || last==='units';
@@ -989,7 +1206,9 @@ function openProfile(){
       `<label>${label}<input type="text" maxlength="60" data-profile="${key}" value="${esc(p[key])}" placeholder="${esc(key==='name' ? account?.displayName || '' : hint)}"></label>`).join('')}</div></div>
     ${web ? `<div class="card"><p style="margin-top:0;overflow-wrap:anywhere">${account ? 'دخلت بحساب ' + esc(account.email) + '.' : 'سجّل دخولك بحساب Google حتى تنحفظ درجاتك وتظهر على كل أجهزتك.'} ${PRIVACY}</p>
       <div class="row" style="justify-content:flex-start">${account ? '<button data-act="switch">تبديل الحساب</button><button class="danger" data-act="signout">تسجيل الخروج</button>' : '<button data-act="signin">تسجيل الدخول</button>'}</div></div>` : ''}
-    ${isAdmin ? '<button class="primary wide" data-act="admin">حساب الآدمن</button>' : ''}`;
+    ${isAdmin ? '<button class="primary wide" data-act="admin">حساب الآدمن</button>' : ''}
+    <button class="plain wide" data-act="privacy">سياسة الخصوصية</button>
+    ${account && !isAdmin ? '<button class="plain danger wide" data-act="erase">حذف حسابي وبياناتي</button>' : ''}`;
   if (!$('sheet').open) $('sheet').showModal();
 }
 async function setPhoto(file){
@@ -1000,6 +1219,61 @@ async function setPhoto(file){
     g.drawImage(img, (img.width-side)/2, (img.height-side)/2, side, side, 0, 0, 160, 160);
     state.profile.photo = c.toDataURL('image/jpeg', .85); save(); openProfile();
   } catch(e){ $('err').textContent = 'هذي مو صورة أقدر أقراها. جرّب JPG أو PNG.'; }
+}
+
+/* ---------- الخصوصية وحذف الحساب ---------- */
+function openPrivacy(){
+  editing = null;
+  $('sheet').dataset.view = 'privacy';
+  $('sheetTitle').textContent = 'الخصوصية';
+  $('sheetBody').innerHTML = `<div class="card">
+    <h3>شنو ينحفظ</h3>
+    <p>إذا سجّلت دخول: إيميل واسم حساب Google، والملف الشخصي اللي تكتبه (وصورتك إذا رفعتها)، وموادك ودرجاتك وإعداداتك، واقتراحاتك للمواد. بدون تسجيل دخول تبقى البيانات بهذا المتصفح فقط.</p>
+    <h3>وين</h3>
+    <p>بخدمة Firebase من Google (قاعدة البيانات بأوروبا). ماكو إعلانات ولا أدوات تتبّع، والبيانات ما تنباع ولا تنشارك.</p>
+    <h3>منو يشوفها</h3>
+    <p>أنت. ومدير الموقع يشوف كل حسابك: الإيميل والملف الشخصي وكل الدرجات، ويقدر يحذفها. الطلاب الثانين ما يشوفون شي. المدير ما يعدّل درجاتك من الموقع.</p>
+    <h3>النسخ الاحتياطية</h3>
+    <p>الملف اللي تنزّله مو مشفّر وبيه درجاتك وصورتك، فاحفظه بمكان أمين. حذف الحساب ما يمسح الملفات اللي نزّلتها.</p>
+    <h3>الحذف</h3>
+    <p style="margin-bottom:0">تكدر تحذف حسابك وبياناتك من الملف الشخصي. يبقى بس سجل صغير فيه رقم داخلي للحساب وتاريخ الحذف، حتى ما يرجع جهاز قديم يرفع البيانات. والمادة اللي اقترحتها ووافق عليها المدير تبقى بالقائمة بدون اسمك.</p></div>`;
+  if (!$('sheet').open) $('sheet').showModal();
+  $('sheet').scrollTop = 0;
+}
+function openErase(){
+  editing = null;
+  $('sheet').dataset.view = 'erase';
+  $('sheetTitle').textContent = 'حذف الحساب';
+  $('sheetBody').innerHTML = `<div class="card">
+    <p style="margin-top:0;overflow-wrap:anywhere">راح تنحذف نهائياً كل بيانات ${esc(account.email)}: الملف الشخصي والمواد والدرجات والاقتراحات. ما ترجع.</p>
+    <button data-act="export" class="wide">نزّل نسخة احتياطية أولاً</button>
+    <label class="row pick" style="margin:.6rem 0"><input type="checkbox" id="eraseOk"><span class="grow">أفهم إن الحذف ما يرجع</span></label>
+    <p class="muted">راح تطلع نافذة Google حتى تأكد إنك صاحب الحساب.</p>
+    <button class="primary destroy wide" data-act="eraseNow" id="eraseNow" disabled>احذف حسابي وبياناتي</button>
+    <div class="err" id="err" role="alert"></div></div>`;
+  $('sheet').scrollTop = 0;
+}
+/* لازم نافذة Google تنفتح مباشرة من الضغطة، وقواعد السيرفر تطلب دخول جديد */
+async function eraseAccount(button){
+  const user = account; if (!user) return;
+  button.disabled = true; note('err', '');
+  try { await web.au.reauthenticateWithPopup(user, new web.au.GoogleAuthProvider()); }
+  catch(e){ button.disabled = false; return note('err', e.code === 'auth/user-mismatch' ? 'اختار نفس الحساب اللي داخل بيه.' : 'ما تأكدنا من حسابك، وما انحذف شي.'); }
+  if (account !== user) return;
+  try {
+    await user.getIdToken(true);
+    clearTimeout(saveTimer); dirty = false;
+    stopListening?.(); stopListening = null; stopGone?.(); stopGone = null;
+    const batch = web.fs.writeBatch(web.db);
+    batch.set(docRef('deleted', user.uid), {at:web.fs.serverTimestamp()});
+    batch.delete(docRef('users', user.uid));
+    for (let i=0; i<5; i++) batch.delete(docRef('suggestions', user.uid + '_' + i));
+    await batch.commit();
+  } catch(e){ useAccount(user); accountNote = '! ما انحذف الحساب. تأكد من الإنترنت وجرّب مرة ثانية.'; showSync(); return; }
+  cloudDoc = {set: async () => {}}; ready = false;
+  goneNote = 'انحذف حسابك وكل بياناته.';
+  try { await web.au.deleteUser(user); }
+  catch(e){ await web.au.signOut(web.auth); }
 }
 
 /* ---------- قائمة المواد المشتركة ---------- */
@@ -1085,9 +1359,24 @@ function createSubject(extra){
 
 /* ---------- الآدمن ---------- */
 let users = null, viewing = null, ideas = [], adminTab = 'users', editKey = null;
+const hex = b => [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+const utf8 = t => new TextEncoder().encode(t);
+/* الباسورد ما يطلع من الجهاز: يطلع مفتاح مشتق (PBKDF2)، وقواعد السيرفر هي اللي تقبله أو ترفضه */
 async function hashPass(p){
-  const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('moaddali-admin:' + account.uid + ':' + p));
-  return [...new Uint8Array(bytes)].map(b=>b.toString(16).padStart(2,'0')).join('');
+  const key = await crypto.subtle.importKey('raw', utf8(p), 'PBKDF2', false, ['deriveBits']);
+  return hex(await crypto.subtle.deriveBits({name:'PBKDF2', hash:'SHA-256', salt:utf8('moaddali-admin:' + account.email), iterations:600000}, key, 256));
+}
+/* الصيغة القديمة: تُستعمل مرة وحدة حتى نرقّي المحفوظ */
+const legacyHash = async p => hex(await crypto.subtle.digest('SHA-256', utf8('moaddali-admin:' + account.uid + ':' + p)));
+async function openSession(p){
+  const login = Number((await account.getIdTokenResult()).claims.auth_time);
+  const start = hash => web.fs.setDoc(docRef('adminSessions', account.uid), {hash, login, at:web.fs.serverTimestamp()});
+  const hash = await hashPass(p);
+  try { await start(hash); return; }
+  catch(e){ if (e.code !== 'permission-denied') throw e; }
+  await start(await legacyHash(p));
+  await web.fs.setDoc(docRef('adminSecret','key'), {hash});
+  await start(hash);
 }
 function openGate(){
   $('gateTitle').textContent = hasKey ? 'حساب الآدمن' : 'اختر باسورد الآدمن';
@@ -1102,16 +1391,14 @@ async function enterAdmin(){
   if (!hasKey && p !== $('pass2').value){ err.textContent = 'الباسوردين مو متطابقين.'; return; }
   err.textContent = ''; $('gateOk').disabled = true;
   try {
-    const hash = await hashPass(p);
     if (!hasKey){
       const batch = web.fs.writeBatch(web.db);
-      batch.set(docRef('adminSecret','key'), {hash});
+      batch.set(docRef('adminSecret','key'), {hash:await hashPass(p)});
       batch.set(docRef('adminOnly','state'), {at:web.fs.serverTimestamp()});
       await batch.commit(); hasKey = true;
     }
     /* السيرفر يقبل الجلسة فقط إذا الباسورد صحيح، وتشتغل بس بنفس تسجيل الدخول هذا */
-    const login = Number((await account.getIdTokenResult()).claims.auth_time);
-    await web.fs.setDoc(docRef('adminSessions', account.uid), {hash, login, at:web.fs.serverTimestamp()});
+    await openSession(p);
     $('gate').close(); openAdmin();
   } catch(e){ err.textContent = e.code === 'permission-denied' ? 'الباسورد غلط.' : 'ما وصلنا للسيرفر. تأكد من الإنترنت.'; }
   $('gateOk').disabled = false;
@@ -1137,9 +1424,7 @@ function endWipe(ok){
 async function checkPassword(){
   const job = wipeDone; $('wipeOk').disabled = true; $('wipeErr').textContent = '';
   try {
-    const hash = await hashPass($('wipePass').value);
-    const login = Number((await account.getIdTokenResult()).claims.auth_time);
-    await web.fs.setDoc(docRef('adminSessions', account.uid), {hash, login, at:web.fs.serverTimestamp()});
+    await openSession($('wipePass').value);
     if (wipeDone === job) endWipe(true);
   } catch(e){
     $('wipeErr').textContent = e.code === 'permission-denied' ? 'الباسورد غلط.' : 'ما وصلنا للسيرفر. تأكد من الإنترنت.';
@@ -1280,11 +1565,11 @@ function drawUser(u){
   }).join('');
   $('sheetBody').innerHTML = back + `<div class="card center">${face(u,72)}<strong><bdi>${esc(titleOf(u))}</bdi></strong>
       <span class="muted" style="overflow-wrap:anywhere">${esc(u.email)}</span>${line ? `<span class="muted">${esc(line)}</span>` : ''}
-      <span class="num">المعدل: <strong>${o.average === null ? '—' : fmt(o.average)}</strong></span></div>`
+      <span class="num">${academic(u.data.subjects, set).stage === 'final' ? 'المعدل النهائي' : 'المعدل (مو نهائي بعد)'}: <strong>${o.average === null ? '—' : fmt(o.average)}</strong></span></div>`
     + (o.all.map(x => `<div class="card"><div class="row"><h3><bdi>${esc(x.s.name)}</bdi></h3>${chip(x, set)}</div>
       <p class="muted" style="margin:.25rem 0 .5rem">${x.s.teacher ? `<bdi>${esc(x.s.teacher)}</bdi> · ` : ''}${COURSE[x.s.course]} · ${fmt(x.s.units)} وحدات</p>
       ${stats(x.s, x, set)}${scores(x)}
-      ${x.s.second !== null ? `<div class="muted num">النهائي الأول ${fmt(x.s.final ?? 0)}، والدور الثاني ${fmt(x.s.second)}</div>` : ''}</div>`).join('')
+      ${secondLine(x, u.data.subjects, set)}</div>`).join('')
       || '<div class="card">ما ضاف أي مادة بعد.</div>') + remove;
 }
 
@@ -1297,21 +1582,25 @@ function openSettings(){
   $('sheetBody').innerHTML = `<div class="card rows">
       ${numField('درجة النجاح بالمادة','pass',set.pass,0,100)}
       ${numField('المعدل المطلوب لعبور السنة','target',set.target,0,100)}
-      <label>درجة التحسين المعتمدة<select data-improve>${options([['last','الدرجة الجديدة'],['best','الأعلى من الدرجتين']], set.improve)}</select></label>
+      ${numField('مواد الكورس الأول','n1',set.n1,0,30)}
+      ${numField('مواد الكورس الثاني','n2',set.n2,0,30)}
       <label>رسوب الكورس الأول يُحسب<select data-basis>${options([['first','من الدور الأول'],['final','بعد الدور الثاني']], set.basis)}</select></label>
     </div>
     <div class="err" id="err" role="alert"></div>
+    <p class="muted">المعدل ما ينعلن نهائي قبل ما تكتمل مواد الكورسين (0 = بلا تحقق). درجة الدور الثاني تحل محل الأولى دائماً.</p>
     <div class="card"><p style="margin-top:0">${cloudDoc?'درجاتك محفوظة بحسابك. النسخة الاحتياطية للاحتياط.':'درجاتك محفوظة بهذا المتصفح فقط. نزّل نسخة احتياطية حتى لا تضيع.'}</p>
       <div class="row" style="justify-content:flex-start">
         <button data-act="export">تنزيل نسخة احتياطية</button>
         <button data-act="import">استرجاع نسخة</button>
         <input type="file" id="file" accept=".json,application/json" hidden>
-      </div></div>`;
+      </div>
+      <p class="muted" style="margin-bottom:0">الملف مو مشفّر وبيه درجاتك، فاحفظه بمكان أمين.</p></div>
+    <button class="plain wide" data-act="privacy">سياسة الخصوصية</button>`;
   if (!$('sheet').open) $('sheet').showModal();
 }
 
 async function exportData(){
-  const data = JSON.stringify(state,null,2), filename = 'muaddali-backup.json';
+  const data = JSON.stringify({version:2, ...state},null,2), filename = 'muaddali-backup.json';
   if (hosted){
     if (!downloads){ $('err').textContent = 'التنزيل غير متاح بهذا العرض.'; return; }
     try { await downloads.save({filename, data}); } catch(e){}
@@ -1324,7 +1613,10 @@ async function exportData(){
 }
 async function importData(file){
   try {
-    const raw = JSON.parse(await file.text()), data = sanitize(raw);
+    if (file.size > 1e6){ $('err').textContent = 'الملف أكبر من نسخة احتياطية. ما تغيّر شي.'; return; }
+    const raw = JSON.parse(await file.text()), why = checkBackup(raw);
+    if (why){ $('err').textContent = why + ' ما تغيّر شي.'; return; }
+    const data = sanitize(raw);
     if (!raw.profile) data.profile = state.profile;
     let skipped = 0;
     if (restricted()){
@@ -1336,9 +1628,9 @@ async function importData(file){
       data.subjects = allowed;
       if (skipped && !allowed.length){ $('err').textContent = 'مواد هذي النسخة مو بقائمة مدير الموقع، فما انسترجعت.'; return; }
     }
-    if (state.subjects.length && !await ask('الاسترجاع يستبدل كل المواد الحالية.' + (skipped ? ` و ${skipped} من مواد النسخة مو بالقائمة وما راح تنضاف.` : ''), 'استبدال')) return;
+    if ((state.subjects.length || Object.values(state.profile).some(Boolean)) && !await ask('الاسترجاع يستبدل كل المواد والإعدادات الحالية.' + (skipped ? ` و ${skipped} من مواد النسخة مو بالقائمة وما راح تنضاف.` : ''), 'استبدال')) return;
     state = data; save(); applyCatalog(); $('sheet').close();
-  } catch(e){ $('err').textContent = 'هذا الملف مو نسخة احتياطية صالحة.'; }
+  } catch(e){ $('err').textContent = 'هذا الملف مو نسخة احتياطية صالحة. ما تغيّر شي.'; }
 }
 
 /* ---------- الأحداث ---------- */
@@ -1361,6 +1653,9 @@ document.addEventListener('click', async e=>{
   }
   else if (b.id==='gateCancel') $('gate').close();
   else if (d.act==='admin') openGate();
+  else if (d.act==='privacy') openPrivacy();
+  else if (d.act==='erase') openErase();
+  else if (d.act==='eraseNow') eraseAccount(b);
   else if (d.user){ viewing = d.user; drawAdmin(); $('sheet').scrollTop = 0; }
   else if (d.act==='back'){ viewing = null; drawAdmin(); }
   else if (d.act==='sendIdea') sendIdea(b);
@@ -1405,8 +1700,16 @@ document.addEventListener('click', async e=>{
   }
   else if (d.act==='suggest'){
     const ids = suggestRetake(state.subjects, state.settings);
-    state.subjects.forEach(x=>x.retake = ids.includes(x.id)); save(); render();
+    if (!ids){ $('planNote').textContent = 'ما أكو اختيار يوصلك للمعدل المطلوب بهاي التوقعات.'; return; }
+    state.subjects.forEach(x=>x.retake = ids.includes(x.id)); state.settings.closed = false; save(); render();
   }
+  else if (d.act==='closeYear'){
+    const gpa = academic(state.subjects, state.settings).gpa;
+    if (await ask(`تعتمد ${fmt(gpa)} معدلاً نهائياً بدون تحسين أي مادة؟ تكدر ترجع عنه.`, 'اعتمد')){
+      state.subjects.forEach(x => { if (x.second === null) x.retake = false; }); state.settings.closed = true; save(); render();
+    }
+  }
+  else if (d.act==='reopen'){ state.settings.closed = false; save(); render(); }
   else if (d.act==='export') exportData();
   else if (d.act==='import') $('file').click();
 });
@@ -1415,18 +1718,20 @@ $('sheetBody').addEventListener('input', e=>{
   const el = e.target;
   if (el.dataset.profile){ state.profile[el.dataset.profile] = el.value.slice(0,60); save(); $('sheetAvatar').innerHTML = avatar(96); return; }
   if (!el.dataset.path) return;
-  const v = parseNum(el.value), bad = v===null || Number.isNaN(v) || v<0 || v>100;
+  const v = parseNum(el.value), lo = +el.dataset.lo, hi = +el.dataset.hi;
+  const whole = el.dataset.path === 'n1' || el.dataset.path === 'n2';
+  const bad = v===null || !(v>=lo && v<=hi) || (whole && !Number.isInteger(v));
   el.setAttribute('aria-invalid', bad);
-  $('err').textContent = bad ? 'اكتب رقم بين 0 و 100.' : '';
-  if (!bad){ state.settings[el.dataset.path] = v; save(); }
+  $('err').textContent = bad ? `اكتب ${whole ? 'عدد صحيح' : 'رقم'} بين ${lo} و ${hi}.` : '';
+  if (!bad){ state.settings[el.dataset.path] = v; state.settings.closed = false; save(); }
 });
 $('sheetBody').addEventListener('change', async e=>{
   const el = e.target;
   if (el.id==='pick'){ showTeacher(); return; }
+  if (el.id==='eraseOk'){ $('eraseNow').disabled = !el.checked; return; }
   if (el.id==='photo'){ if (el.files[0]) setPhoto(el.files[0]); el.value=''; return; }
   if (el.id==='file'){ if (el.files[0]) importData(el.files[0]); el.value=''; return; }
   if (el.dataset.basis !== undefined){ state.settings.basis = el.value; save(); return; }
-  if (el.dataset.improve !== undefined){ state.settings.improve = el.value; save(); return; }
   if (!editing) return;
   const s = current();
   if (el.dataset.n !== undefined){
@@ -1443,9 +1748,16 @@ $('sheetBody').addEventListener('change', async e=>{
   save(); drawSheet();
 });
 $('plan').addEventListener('change', e=>{
-  const id = e.target.dataset.retake; if (!id) return;
-  state.subjects.find(s=>s.id===id).retake = e.target.checked; save(); render();
-  document.querySelector(`[data-retake="${id}"]`)?.focus();
+  const el = e.target, id = el.dataset.retake || el.dataset.guess; if (!id) return;
+  const s = state.subjects.find(x=>x.id===id);
+  if (el.dataset.retake){ s.retake = el.checked; state.settings.closed = false; }
+  else {
+    const v = parseNum(el.value);
+    if (v !== null && !(v >= 0 && v <= FINAL_MAX)){ el.setAttribute('aria-invalid', true); $('planNote').textContent = 'التوقع رقم بين 0 و 70.'; return; }
+    s.expected2 = v;
+  }
+  save(); render();
+  document.querySelector(el.dataset.retake ? `[data-retake="${id}"]` : `[data-guess="${id}"]`)?.focus();
 });
 $('sheet').addEventListener('close', ()=>{
   /* حدث الإغلاق يوصل متأخر؛ إذا النافذة انفتحت من جديد ما نلمسها */
@@ -1460,6 +1772,12 @@ $('wipeForm').addEventListener('submit', e=>{ e.preventDefault(); checkPassword(
 $('wipe').addEventListener('close', ()=>{ if (!$('wipe').open) endWipe(false); });
 
 document.addEventListener('visibilitychange', ()=>{ if (document.hidden) flush(); });
+window.addEventListener('beforeunload', e => { if (cloudDoc && (dirty || writing)) e.preventDefault(); });
+/* بدون حساب: تبويب ثاني عدّل البيانات، فنقراها حتى ما نكتب فوقها */
+window.addEventListener('storage', e => {
+  if (cloudDoc || hosted || !ready || (e.key !== KEY && e.key !== null)) return;
+  state = blank(); loadLocal(); refresh();
+});
 initStore();
 initExtras();
 initAccount();
