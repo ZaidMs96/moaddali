@@ -2,6 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-eR9Fw1kAtqX55uaTZfm4e5CXibHTffQ/ekkksoy7rv0=' 'sha256-p47/IlYfO16bowHyuME3W7CNqR0wXR4FJ1hrLtt5/5A=' https://www.gstatic.com https://apis.google.com; style-src 'unsafe-inline'; img-src 'self' data: https://*.googleusercontent.com; connect-src https://*.googleapis.com; frame-src https://moaddali-2c8fc.firebaseapp.com; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>معدّلي</title>
@@ -90,6 +91,11 @@ input[type=range]{width:100%;min-height:44px;accent-color:var(--fill)}
 #gate label{margin-top:.6rem}
 input[readonly]{color:var(--muted)}
 .wide{width:100%}
+.card button.soft{background:var(--field)}
+.seg.tabs button{padding:0 .25rem;font-size:.9375rem}
+.entry{flex-wrap:wrap;align-items:center}
+.entry>span{flex:1;min-width:10rem;overflow-wrap:anywhere}
+.acts{display:flex;gap:.35rem}
 #confirm .row{justify-content:flex-end}
 .head-actions{display:flex;gap:.5rem;flex-wrap:wrap;justify-content:flex-end}
 [hidden]{display:none!important}
@@ -292,9 +298,26 @@ function overall(subjects, set){
     {...x, needTotal:res.totals[i], needFinal:Math.max(0, clean(res.totals[i] - x.sa.min))}))};
   return out;
 }
+
+/* اسم المادة ووحداتها وكورسها تتبع القائمة المشتركة، والدرجات ما تنلمس.
+   اسم الأستاذ يتبعها إلا إذا صاحب الحساب شاله أو غيّره. */
+const catalogEntry = (s, list) => s.cat ? list.find(e => e.id === s.cat)
+  : list.find(e => e.id === s.id) || list.find(e => e.course === s.course && (e.name === s.name || e.was.includes(s.name)));
+function syncSubjects(subjects, list){
+  let changed = false;
+  for (const s of subjects){
+    const e = catalogEntry(s, list); if (!e) continue;
+    if (!s.cat && !s.teacher && e.teacher) s.ownTeacher = true;
+    const next = {cat:e.id, name:e.name, units:e.units, course:e.course, teacher:s.ownTeacher ? s.teacher : e.teacher};
+    for (const key in next) if (s[key] !== next[key]){ s[key] = next[key]; changed = true; }
+  }
+  return changed;
+}
 </script>
 
 <script>
+/* ما يشتغل داخل إطار بموقع ثاني، حتى لا ينخدع أحد ويضغط */
+if (location.hostname.endsWith('github.io') && window.top !== window.self){ document.body.textContent = 'افتح الموقع مباشرة.'; throw new Error('framed'); }
 const KEY = 'muaddali-v1';
 const $ = id => document.getElementById(id);
 const esc = t => String(t).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -307,23 +330,26 @@ const comp = (name, weight, n=1, k=1, scores=[]) => ({id:uid(), name, weight, ma
 const subject = (name, course, extra={}) => ({id:uid(), name, teacher:'', retake:false, course, units:2, mode:'detail', direct:null,
   comps:[comp('امتحان الميد',15), comp('السيمينار',10), comp('الكويزات',5)], final:null, second:null, expected:null, ...extra});
 
+const isId = v => typeof v === 'string' && /^[a-z0-9]{1,12}$/.test(v);
 /* يقبل البيانات المخزّنة أو المستوردة فقط بالشكل المتوقع */
 function sanitize(d){
   const num = (v,lo,hi,def) => typeof v==='number' && v>=lo && v<=hi ? v : def;
   if (!d || !Array.isArray(d.subjects)) throw new Error('bad');
   const pass = num(d.settings?.pass, 0, 100, 60), target = num(d.settings?.target, 0, 100, 70);
-  const keep = id => /^[a-z0-9]{1,12}$/.test(id) ? id : uid();
+  const keep = id => isId(id) ? id : uid();
+  const text = (v, def) => typeof v === 'string' ? v.slice(0,120) : def;
   const profile = emptyProfile(), p = d.profile || {};
   for (const key of Object.keys(profile)) if (key!=='photo' && typeof p[key]==='string') profile[key] = p[key].slice(0,60);
   /* الصورة تُقبل فقط كصورة صغيرة مولّدة داخل البرنامج */
   if (typeof p.photo==='string' && p.photo.length<=80000 && /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(p.photo)) profile.photo = p.photo;
-  return {profile, settings:{pass, target, basis:d.settings?.basis==='final'?'final':'first', improve:d.settings?.improve==='best'?'best':'last'}, subjects:d.subjects.map(s=>({
-    id:keep(s.id), name:String(s.name ?? 'مادة'), teacher:String(s.teacher ?? ''), retake:s.retake===true, course:s.course===2?2:1, units:num(s.units,0.5,20,2),
+  return {profile, settings:{pass, target, basis:d.settings?.basis==='final'?'final':'first', improve:d.settings?.improve==='best'?'best':'last'}, subjects:d.subjects.slice(0,60).map(s=>({
+    id:keep(s.id), ...(isId(s.cat) ? {cat:s.cat} : {}), ...(s.ownTeacher === true ? {ownTeacher:true} : {}),
+    name:text(s.name,'مادة'), teacher:text(s.teacher,''), retake:s.retake===true, course:s.course===2?2:1, units:num(s.units,0.5,20,2),
     mode:s.mode==='direct'?'direct':'detail', direct:num(s.direct,0,30,null),
     final:num(s.final,0,70,null), second:num(s.second,0,70,null), expected:num(s.expected,0,70,null),
-    comps:(Array.isArray(s.comps)?s.comps:[]).map(c=>{
+    comps:(Array.isArray(s.comps)?s.comps:[]).slice(0,12).map(c=>{
       const weight = num(c.weight,0,30,0), max = num(c.max,1,1000,weight||10), n = Math.round(num(c.n,1,15,1));
-      return {id:keep(c.id), name:String(c.name ?? 'مكوّن'), weight, max, n,
+      return {id:keep(c.id), name:text(c.name,'مكوّن'), weight, max, n,
         k:Math.min(n, Math.round(num(c.k,1,15,1))),
         scores:Array.from({length:n},(_,i)=>num(c.scores?.[i],0,1000,null))};
     })
@@ -336,7 +362,7 @@ let state = blank();
 let course = 1, editing = null;
 /* ---------- التخزين: داخل Claude حسابه، وعلى الموقع حساب Google إذا سجّل دخوله، وإلا هذا المتصفح ---------- */
 const hosted = typeof window.claude?.use === 'function';
-/* معرّفات عامة؛ الحماية من قواعد Firestore: كل مستخدم يقرأ ويكتب مستنده فقط */
+/* معرّفات عامة بطبيعتها؛ الحماية كلها من قواعد Firestore على السيرفر */
 const FIREBASE = {apiKey:'AIzaSyAIDUWF3fVOsH_n7PSBLGMsHoCqFU_CBbk', authDomain:'moaddali-2c8fc.firebaseapp.com',
   projectId:'moaddali-2c8fc', appId:'1:818804264210:web:cd3c359a4550daa623f7cb'};
 const FB_SDK = 'https://www.gstatic.com/firebasejs/13.5.0/';
@@ -425,6 +451,7 @@ function onRemote(snap){
     if (!snap.exists || !snap.data().email){ lastJson = ''; save(); flush(); }
     offerGuest(hasData);
   }
+  applyCatalog();
 }
 
 /* مواد محفوظة بالمتصفح بدون حساب: تنتقل للحساب أو تنمسح، بموافقة */
@@ -440,11 +467,17 @@ async function offerGuest(cloudExists){
       localStorage.removeItem(KEY);
   } else if (await ask(`بهذا المتصفح ${what} بدون حساب. تنقلها لحسابك ${who.email}؟`, 'انقلها') && account === who){
     const profile = Object.values(guest.profile).some(Boolean) ? guest.profile : state.profile;
-    state = guest; state.profile = profile; save(); render();
+    state = guest; state.profile = profile; save(); render(); applyCatalog();
     for (let i=0; i<60 && account === who && (writing || dirty) && !saveError; i++){ await flush(); await new Promise(r=>setTimeout(r,100)); }
     /* ما تنمسح من المتصفح إلا بعد ما يأكد السيرفر */
     if (account === who && !dirty && !writing && !saveError) localStorage.removeItem(KEY);
   }
+}
+
+function applyCatalog(){
+  if (!ready || !account || !syncSubjects(state.subjects, catalog)) return;
+  save(); render();
+  if (editing){ if (current()) drawSheet(); else $('sheet').close(); }
 }
 
 function useAccount(user){
@@ -453,15 +486,16 @@ function useAccount(user){
   clearTimeout(saveTimer); writing = dirty = saveError = false; lastJson = ''; loadNote = accountNote = '';
   account = user; cloudDoc = null; state = blank();
   stopCatalog?.(); stopCatalog = null; catalog = []; isAdmin = hasKey = false;
-  users = viewing = null; $('sheetBody').innerHTML = '';
+  users = viewing = editKey = null; ideas = []; $('sheetBody').innerHTML = '';
   if ($('sheet').open) $('sheet').close();
   if ($('confirm').open) $('confirm').close();
   if (!user){ loadLocal(); ready = true; render(); showSync(); return; }
   ready = false;
   const ref = web.fs.doc(web.db, 'users', user.uid);
-  cloudDoc = {set: data => web.fs.setDoc(ref, {...data, email:user.email, name:user.displayName || '', updatedAt:web.fs.serverTimestamp()})};
+  cloudDoc = {set: data => web.fs.setDoc(ref, {...data, email:user.email, name:(user.displayName || '').slice(0,200), updatedAt:web.fs.serverTimestamp()})};
   stopCatalog = web.fs.onSnapshot(web.fs.doc(web.db, 'catalog', 'subjects'), snap => {
     catalog = cleanCatalog(snap.data()?.list);
+    applyCatalog();
     if ($('sheet').open && $('sheet').dataset.view === 'picker') openPicker();
   }, () => {});
   /* القراءة تنجح للآدمن بس؛ غيره يترفض وما يشوف أي شي */
@@ -733,7 +767,7 @@ function render(){
 /* ---------- نافذة المادة ---------- */
 const current = () => state.subjects.find(s=>s.id===editing);
 const field = (label, path, value, opts='') => `<label>${label}<input type="text" data-path="${path}" value="${esc(value ?? '')}" ${opts}></label>`;
-const numField = (label, path, value, lo, hi) => field(label, path, value, `inputmode="decimal" data-lo="${lo}" data-hi="${hi}" autocomplete="off"`);
+const numField = (label, path, value, lo, hi, extra='') => field(label, path, value, `inputmode="decimal" data-lo="${lo}" data-hi="${hi}" autocomplete="off" ${extra}`);
 const kName = (k,n) => n===1 ? 'درجة الامتحان' : k===n ? 'معدل الكل' : k===1 ? 'أعلى درجة بس' : `أعلى ${k} (تنهمل ${n-k})`;
 const describe = c => `${c.n===1 ? 'امتحان واحد من ' + fmt(c.max) : `عدد الامتحانات ${c.n}، كل واحد من ${fmt(c.max)}، ${c.k===c.n ? 'تنحسب كلها' : c.k===1 ? 'تنحسب أعلى درجة' : `تنحسب أعلى ${c.k} وتنهمل ${c.n-c.k}`}`}، والنتيجة تنحسب من ${fmt(c.weight)} بالسعي.`;
 const options = (list, sel) => list.map(([v,t])=>`<option value="${v}" ${v===sel?'selected':''}>${t}</option>`).join('');
@@ -747,6 +781,7 @@ function openSubject(id){
 function drawSheet(){
   const s = current();
   $('sheetTitle').textContent = 'تفاصيل المادة';
+  const linked = !!s.cat && catalog.some(e => e.id === s.cat);
   const comps = s.comps.map((c,i)=>`<div class="card">
     <div class="fields" style="margin-top:0">
       ${field('اسم المكوّن', `comps.${i}.name`, c.name)}
@@ -762,12 +797,13 @@ function drawSheet(){
 
   $('sheetBody').innerHTML = `
     <div class="card">
-      ${field('اسم المادة','name',s.name, restricted() ? 'readonly' : '')}
-      <div style="margin-top:.6rem">${field('اسم الأستاذ','teacher',s.teacher)}</div>
+      ${field('اسم المادة','name',s.name, linked || restricted() ? 'readonly' : 'maxlength="80"')}
+      <div style="margin-top:.6rem">${field('اسم الأستاذ','teacher',s.teacher,'maxlength="80"')}</div>
       <div class="fields">
-        ${numField('عدد الوحدات','units',s.units,0.5,20)}
-        <label>الكورس<select data-course-select>${options([[1,COURSE[1]],[2,COURSE[2]]], s.course)}</select></label>
+        ${numField('عدد الوحدات','units',s.units,0.5,20, linked ? 'readonly' : '')}
+        <label>الكورس<select data-course-select ${linked?'disabled':''}>${options([[1,COURSE[1]],[2,COURSE[2]]], s.course)}</select></label>
       </div>
+      ${linked ? `<p class="muted" style="margin:.6rem 0 0">${isAdmin ? 'الاسم والوحدات والكورس تعدّلها من لوحة الآدمن ← المواد، وتتحدث عند الكل.' : 'الاسم والوحدات والكورس من قائمة مدير الموقع.'}</p>` : ''}
     </div>
     <h2>السعي</h2>
     <div class="seg" role="group" aria-label="طريقة إدخال السعي">
@@ -835,6 +871,7 @@ function onSheetInput(e){
   const s = current(), el = e.target;
   if (el.id==='slider'){ s.expected = Number(el.value); save(); updateSheet(); return; }
   const path = el.dataset.path; if (!path) return;
+  if (path === 'teacher' && s.cat) s.ownTeacher = true;
   const keys = path.split('.'), last = keys.pop();
   const obj = keys.reduce((o,k)=>o[k], s);
   if (el.dataset.lo === undefined){ obj[last] = el.value; }
@@ -886,20 +923,40 @@ async function setPhoto(file){
 
 /* ---------- قائمة المواد المشتركة ---------- */
 function cleanCatalog(list){
-  const text = v => String(v ?? '').slice(0,80);
+  const text = v => typeof v === 'string' ? v.slice(0,80) : '';
   return (Array.isArray(list) ? list : []).slice(0,200).map(e => ({
-    id: /^[a-z0-9]{1,12}$/.test(e?.id) ? e.id : uid(), name:text(e?.name), teacher:text(e?.teacher),
+    id: isId(e?.id) ? e.id : uid(), name:text(e?.name), teacher:text(e?.teacher),
     course: e?.course === 2 ? 2 : 1, units: typeof e?.units === 'number' && e.units >= .5 && e.units <= 20 ? e.units : 2,
+    was: (Array.isArray(e?.was) ? e.was : []).slice(-5).map(text),
   })).filter(e => e.name.trim());
 }
+const docRef = (col, id) => web.fs.doc(web.db, col, id);
+function note(id, text, good){ const el = $(id); if (el){ el.textContent = text; el.style.color = good ? 'var(--ok)' : ''; el.scrollIntoView({block:'nearest'}); } }
+/* يقرأ خانات مادة (بالبادئة p) ويتأكد منها */
+function readEntry(p, fixedCourse){
+  const name = $(p+'Name').value.trim().slice(0,80), teacher = $(p+'Teacher').value.trim().slice(0,80);
+  const units = parseNum($(p+'Units').value), c = fixedCourse ?? +$(p+'Course').value;
+  if (!name) return {error:'اكتب اسم المادة.'};
+  if (!(units >= .5 && units <= 20)) return {error:'الوحدات بين 0.5 و 20.'};
+  return {name, teacher, units, course:c};
+}
+const inCatalog = (v, except) => catalog.some(e => e.id !== except && e.course === v.course && e.name === v.name);
 function openPicker(){
   editing = null;
+  const boxes = ['sugName','sugTeacher','sugUnits'];
+  const typed = $('sheet').dataset.view === 'picker' ? boxes.map(id => $(id)?.value) : [];
   $('sheet').dataset.view = 'picker';
   $('sheetTitle').textContent = 'إضافة مادة إلى ' + COURSE[course];
   const chosen = $('pick')?.value;
-  const taken = new Set(state.subjects.filter(x=>x.course===course).map(x=>x.name));
-  const list = catalog.filter(e => e.course === course && !taken.has(e.name));
+  const list = catalog.filter(e => e.course === course && !state.subjects.some(x => x.cat === e.id || (x.course === e.course && x.name === e.name)));
   const custom = isAdmin ? '<button data-act="custom" class="wide">مادة جديدة مو بالقائمة</button>' : '';
+  const suggest = isAdmin || !account ? '' : `<div class="card"><h3>المادة مو بالقائمة؟</h3>
+    <p class="muted" style="margin:.25rem 0 0">اقترحها على مدير الموقع. تطلع بالقائمة بعد موافقته.</p>
+    <div class="fields"><label>اسم المادة<input type="text" id="sugName" maxlength="80"></label>
+      <label>اسم الأستاذ (اختياري)<input type="text" id="sugTeacher" maxlength="80"></label>
+      <label>عدد الوحدات<input type="text" id="sugUnits" inputmode="decimal" value="2"></label></div>
+    <div class="err" id="sugMsg" role="status"></div>
+    <button class="soft wide" data-act="sendIdea">أرسل الاقتراح</button></div>`;
   let body;
   if (!account) body = web
     ? '<div class="card"><p style="margin-top:0">سجّل دخولك بحساب Google حتى تختار موادك من القائمة.</p><button class="primary" data-act="signin">تسجيل الدخول</button></div>'
@@ -907,8 +964,9 @@ function openPicker(){
   else if (!list.length) body = `<div class="card"><p style="margin:0">${catalog.some(e=>e.course===course) ? 'ضفت كل مواد هذا الكورس.' : 'ماكو مواد لهذا الكورس بالقائمة بعد. مدير الموقع هو اللي يضيفها.'}</p></div>` + custom;
   else body = `<div class="card"><label>المادة<select id="pick">${list.map(e=>`<option value="${e.id}" ${e.id===chosen?'selected':''}>${esc(e.name)}</option>`).join('')}</select></label>
       <label class="row pick" style="margin-top:.6rem"><input type="checkbox" id="pickTeacher" checked><span class="grow" id="pickTeacherName"></span></label></div>
-      <button class="primary wide" data-act="take" style="margin-bottom:.5rem">إضافة المادة</button>` + custom;
-  $('sheetBody').innerHTML = body;
+      <button class="primary wide" data-act="take" style="margin-bottom:.75rem">إضافة المادة</button>` + custom;
+  $('sheetBody').innerHTML = body + suggest;
+  typed.forEach((v,i) => { if (v !== undefined && $(boxes[i])) $(boxes[i]).value = v; });
   showTeacher();
   if (!$('sheet').open) $('sheet').showModal();
 }
@@ -916,6 +974,24 @@ function showTeacher(){
   const e = catalog.find(x => x.id === $('pick')?.value); if (!e) return;
   $('pickTeacher').closest('label').hidden = !e.teacher;
   $('pickTeacherName').textContent = 'أضف اسم الأستاذ: ' + e.teacher;
+}
+/* كل حساب إله خمس خانات اقتراح، والسيرفر ما يقبل أكثر */
+async function sendIdea(button){
+  const v = readEntry('sug', course);
+  if (v.error) return note('sugMsg', v.error);
+  if (inCatalog(v)) return note('sugMsg', 'هاي المادة موجودة بالقائمة.');
+  button.disabled = true; note('sugMsg', 'جاري الإرسال…', true);
+  let result = 'عندك 5 اقتراحات بانتظار المدير. انتظر حتى يراجعها.', good = false;
+  try {
+    for (let i=0; i<5; i++){
+      const ref = docRef('suggestions', account.uid + '_' + i);
+      if ((await web.fs.getDoc(ref)).exists()) continue;
+      await web.fs.setDoc(ref, {...v, email:account.email, at:web.fs.serverTimestamp()});
+      result = 'وصل اقتراحك لمدير الموقع.'; good = true; break;
+    }
+  } catch(e){ result = 'ما انرسل. تأكد من الإنترنت.'; }
+  if (good && $('sugName')) $('sugName').value = $('sugTeacher').value = '';
+  button.disabled = false; note('sugMsg', result, good);
 }
 function createSubject(extra){
   const last = state.subjects[state.subjects.length-1];
@@ -927,8 +1003,7 @@ function createSubject(extra){
 }
 
 /* ---------- الآدمن ---------- */
-let users = null, viewing = null;
-const adminRef = (col, id) => web.fs.doc(web.db, col, id);
+let users = null, viewing = null, ideas = [], adminTab = 'users', editKey = null;
 async function hashPass(p){
   const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('moaddali-admin:' + account.uid + ':' + p));
   return [...new Uint8Array(bytes)].map(b=>b.toString(16).padStart(2,'0')).join('');
@@ -949,41 +1024,71 @@ async function enterAdmin(){
     const hash = await hashPass(p);
     if (!hasKey){
       const batch = web.fs.writeBatch(web.db);
-      batch.set(adminRef('adminSecret','key'), {hash});
-      batch.set(adminRef('adminOnly','state'), {at:web.fs.serverTimestamp()});
+      batch.set(docRef('adminSecret','key'), {hash});
+      batch.set(docRef('adminOnly','state'), {at:web.fs.serverTimestamp()});
       await batch.commit(); hasKey = true;
     }
-    /* السيرفر يقبل الجلسة فقط إذا الباسورد صحيح */
-    await web.fs.setDoc(adminRef('adminSessions', account.uid), {hash, at:web.fs.serverTimestamp()});
+    /* السيرفر يقبل الجلسة فقط إذا الباسورد صحيح، وتشتغل بس بنفس تسجيل الدخول هذا */
+    const login = Number((await account.getIdTokenResult()).claims.auth_time);
+    await web.fs.setDoc(docRef('adminSessions', account.uid), {hash, login, at:web.fs.serverTimestamp()});
     $('gate').close(); openAdmin();
   } catch(e){ err.textContent = e.code === 'permission-denied' ? 'الباسورد غلط.' : 'ما وصلنا للسيرفر. تأكد من الإنترنت.'; }
   $('gateOk').disabled = false;
 }
 async function lockAdmin(){
-  users = viewing = null;
-  if (isAdmin && account) await web.fs.deleteDoc(adminRef('adminSessions', account.uid)).catch(()=>{});
+  users = viewing = editKey = null; ideas = [];
+  if (isAdmin && account) await web.fs.deleteDoc(docRef('adminSessions', account.uid)).catch(()=>{});
 }
-function adminNote(text){ const el = $('adminErr'); if (el) el.textContent = text; }
+function adminNote(text){ note($('formErr') ? 'formErr' : $('addErr') ? 'addErr' : 'adminErr', text); }
 async function writeCatalog(list){
-  try { await web.fs.setDoc(adminRef('catalog','subjects'), {list}); catalog = list; drawAdmin(); }
-  catch(e){ adminNote(e.code === 'permission-denied' ? 'انتهت جلسة الآدمن. سدّ النافذة وادخل من جديد.' : 'ما انحفظ. تأكد من الإنترنت.'); }
+  try { await web.fs.setDoc(docRef('catalog','subjects'), {list}); catalog = list; drawAdmin(); return true; }
+  catch(e){ adminNote(e.code === 'permission-denied' ? 'انتهت جلسة الآدمن. سدّ النافذة وادخل من جديد.' : 'ما انحفظ. تأكد من الإنترنت.'); return false; }
+}
+async function saveEdit(){
+  const kind = editKey?.[0], key = editKey?.slice(2), v = readEntry('ed');
+  if (v.error) return adminNote(v.error);
+  if (kind === 's') return approveIdea(ideas.find(i => i.key === key), v);
+  const old = catalog.find(e => e.id === key); if (!old) return;
+  if (inCatalog(v, key)) return adminNote('هاي المادة موجودة بالقائمة.');
+  const was = v.name === old.name ? old.was : [...old.was, old.name].slice(-5);
+  editKey = null;
+  if (await writeCatalog(catalog.map(e => e.id === key ? {...e, ...v, was} : e))) applyCatalog();
+  else editKey = 'c:' + key;
+}
+async function approveIdea(idea, v = idea){
+  if (!idea) return;
+  const entry = {name:v.name, teacher:v.teacher, course:v.course, units:v.units};
+  if (inCatalog(entry)) return adminNote('هاي المادة موجودة بالقائمة. عدّل الاقتراح أو ارفضه.');
+  editKey = null;
+  if (await writeCatalog(catalog.concat(cleanCatalog([{...entry, id:uid()}])))) await dropIdea(idea.key);
+}
+async function dropIdea(key){
+  try { await web.fs.deleteDoc(docRef('suggestions', key)); ideas = ideas.filter(i => i.key !== key); editKey = null; drawAdmin(); }
+  catch(e){ adminNote('ما انحذف الاقتراح. سدّ اللوحة وادخل من جديد.'); }
 }
 /* مواد حسابي اللي مو بالقائمة بعد */
-const missingMine = () => state.subjects.filter(x => !catalog.some(e => e.name === x.name && e.course === x.course))
-  .map(x => ({id:x.id, name:x.name, teacher:x.teacher, course:x.course, units:x.units}));
+const missingMine = () => state.subjects.filter(x => !catalogEntry(x, catalog))
+  .map(x => ({id:x.cat || x.id, name:x.name, teacher:x.teacher, course:x.course, units:x.units}));
+function cleanIdea(key, raw){
+  const [v] = cleanCatalog([raw]);
+  return v ? {...v, key, email: typeof raw.email === 'string' ? raw.email : ''} : null;
+}
 async function openAdmin(){
-  editing = viewing = null;
+  editing = viewing = editKey = null; adminTab = 'users';
   $('sheet').dataset.view = 'admin';
   $('sheetTitle').textContent = 'لوحة الآدمن';
   $('sheetBody').innerHTML = '<div class="card">جاري التحميل…</div>';
   if (!$('sheet').open) $('sheet').showModal();
   try {
-    const [all, list] = await Promise.all([web.fs.getDocs(web.fs.collection(web.db, 'users')), web.fs.getDoc(adminRef('catalog','subjects'))]);
+    const [all, list, sug] = await Promise.all([web.fs.getDocs(web.fs.collection(web.db, 'users')),
+      web.fs.getDoc(docRef('catalog','subjects')), web.fs.getDocs(web.fs.collection(web.db, 'suggestions'))]);
+    const str = v => typeof v === 'string' ? v : '';
     users = all.docs.map(d => {
       const raw = d.data(); let data = null;
       try { data = sanitize(JSON.parse(raw.json)); } catch(e){}
-      return {uid:d.id, email:String(raw.email || ''), name:String(raw.name || ''), data};
+      return {uid:d.id, email:str(raw.email), name:str(raw.name), data};
     });
+    ideas = sug.docs.map(d => cleanIdea(d.id, d.data())).filter(Boolean);
     catalog = cleanCatalog(list.data()?.list);
     /* أول مرة: مواد حسابي هي بداية القائمة */
     if (!list.exists() && state.subjects.length) await writeCatalog(cleanCatalog(missingMine()));
@@ -998,29 +1103,44 @@ function face(u, size){
   return src ? `<img class="avatar" style="--s:${size}px" src="${esc(src)}" alt="">`
     : `<span class="avatar" style="--s:${size}px" aria-hidden="true">${esc([...titleOf(u)][0])}</span>`;
 }
+function entryFields(p, v){
+  return `<div class="fields"><label>اسم المادة<input type="text" id="${p}Name" maxlength="80" value="${esc(v.name)}"></label>
+    <label>اسم الأستاذ (اختياري)<input type="text" id="${p}Teacher" maxlength="80" value="${esc(v.teacher)}"></label>
+    <label>الكورس<select id="${p}Course">${options([[1,COURSE[1]],[2,COURSE[2]]], v.course)}</select></label>
+    <label>عدد الوحدات<input type="text" id="${p}Units" inputmode="decimal" value="${fmt(v.units)}"></label></div>`;
+}
+const entryRow = (v, extra, buttons) => `<div class="plan-row entry"><span><bdi>${esc(v.name)}</bdi><br>
+  <span class="muted"><bdi>${esc(v.teacher || 'بدون أستاذ')}</bdi> · ${COURSE[v.course]} · ${fmt(v.units)} وحدات</span>${extra}</span>
+  <div class="acts">${buttons}</div></div>`;
+const editForm = (v, action) => `<div class="plan-row" style="display:block">${entryFields('ed', v)}
+  <div class="err" id="formErr" role="alert"></div>
+  <div class="row" style="justify-content:flex-start"><button class="primary" data-act="saveEdit">${action}</button><button class="soft" data-act="cancelEdit">إلغاء</button></div></div>`;
 function drawAdmin(){
   if ($('sheet').dataset.view !== 'admin' || !users) return;
+  users.forEach(u => u.data && syncSubjects(u.data.subjects, catalog));
   if (viewing) return drawUser(users.find(u => u.uid === viewing));
-  const people = users.map(u => {
+  const tabs = [['users', `الحسابات (${users.length})`], ['catalog', `المواد (${catalog.length})`], ['ideas', `الاقتراحات (${ideas.length})`]];
+  let body;
+  if (adminTab === 'users') body = users.map(u => {
     const n = u.data?.subjects.length ?? 0, avg = n ? overall(u.data.subjects, u.data.settings).average : null;
     return `<button class="subject card" data-user="${esc(u.uid)}">
       <span class="row" style="justify-content:flex-start">${face(u,40)}<span class="name"><bdi>${esc(titleOf(u))}</bdi></span></span>
       <span class="muted" style="display:block;overflow-wrap:anywhere">${esc(u.email)}</span>
       <span class="muted num">${n} من المواد · المعدل ${avg === null ? '—' : fmt(avg)}</span></button>`;
   }).join('');
-  $('sheetBody').innerHTML = `<div class="err" id="adminErr" role="alert"></div>
-    <h2 style="margin-top:0">الحسابات (${users.length})</h2>${people}
-    <h2>قائمة المواد (${catalog.length})</h2>
-    <div class="card">${catalog.map(e => `<div class="plan-row" style="align-items:center"><span><bdi>${esc(e.name)}</bdi><br>
-        <span class="muted"><bdi>${esc(e.teacher || 'بدون أستاذ')}</bdi> · ${COURSE[e.course]} · ${fmt(e.units)} وحدات</span></span>
-        <button class="danger" data-catdel="${e.id}">حذف</button></div>`).join('') || '<p class="muted" style="margin:0">القائمة فارغة.</p>'}
-      ${missingMine().length ? '<button data-act="catMine" class="wide" style="margin-top:.6rem">أضف موادي الحالية للقائمة</button>' : ''}</div>
-    <div class="card"><h3>إضافة مادة للقائمة</h3>
-      <div class="fields"><label>اسم المادة<input type="text" id="catName" maxlength="80"></label>
-        <label>اسم الأستاذ (اختياري)<input type="text" id="catTeacher" maxlength="80"></label>
-        <label>الكورس<select id="catCourse">${options([[1,COURSE[1]],[2,COURSE[2]]], course)}</select></label>
-        <label>عدد الوحدات<input type="text" id="catUnits" inputmode="decimal" value="2"></label></div>
-      <button class="primary wide" data-act="catAdd" style="margin-top:.6rem">أضف للقائمة</button></div>`;
+  else if (adminTab === 'catalog') body = `<div class="card">${catalog.map(e => editKey === 'c:' + e.id ? editForm(e, 'حفظ التعديل')
+      : entryRow(e, '', `<button class="soft" data-catedit="${e.id}">تعديل</button><button class="soft danger" data-catdel="${e.id}">حذف</button>`)).join('')
+      || '<p class="muted" style="margin:0">القائمة فارغة.</p>'}
+      ${missingMine().length ? '<button data-act="catMine" class="soft wide" style="margin-top:.6rem">أضف موادي الحالية للقائمة</button>' : ''}</div>
+    <div class="card"><h3>إضافة مادة للقائمة</h3>${entryFields('cat', {name:'', teacher:'', course, units:2})}
+      <div class="err" id="addErr" role="alert"></div>
+      <button class="primary wide" data-act="catAdd">أضف للقائمة</button></div>`;
+  else body = ideas.length ? `<div class="card">${ideas.map(i => editKey === 's:' + i.key ? editForm(i, 'أضف للقائمة')
+      : entryRow(i, `<br><span class="muted">من: <bdi>${esc(i.email)}</bdi></span>`,
+        `<button class="primary" data-sugadd="${esc(i.key)}">إضافة</button><button class="soft" data-sugedit="${esc(i.key)}">تعديل</button><button class="soft danger" data-sugno="${esc(i.key)}">رفض</button>`)).join('')}</div>`
+    : '<div class="card">ماكو اقتراحات جديدة.</div>';
+  $('sheetBody').innerHTML = `<div class="seg tabs" role="group" aria-label="أقسام لوحة الآدمن">${tabs.map(([k,t]) => `<button data-tab="${k}" aria-pressed="${k===adminTab}">${t}</button>`).join('')}</div>
+    <div class="err" id="adminErr" role="alert"></div>${body}`;
 }
 function drawUser(u){
   if (!u){ viewing = null; return drawAdmin(); }
@@ -1080,8 +1200,18 @@ async function importData(file){
   try {
     const raw = JSON.parse(await file.text()), data = sanitize(raw);
     if (!raw.profile) data.profile = state.profile;
-    if (state.subjects.length && !await ask('الاسترجاع يستبدل كل المواد الحالية.', 'استبدال')) return;
-    state = data; save(); $('sheet').close();
+    let skipped = 0;
+    if (restricted()){
+      if (!account){ $('err').textContent = 'سجّل دخولك قبل استرجاع النسخة.'; return; }
+      const mine = x => state.subjects.find(y => y.id === x.id);
+      const allowed = data.subjects.filter(x => mine(x) || catalogEntry(x, catalog));
+      skipped = data.subjects.length - allowed.length;
+      allowed.forEach(x => { const y = mine(x); if (y) x.name = y.name; });
+      data.subjects = allowed;
+      if (skipped && !allowed.length){ $('err').textContent = 'مواد هذي النسخة مو بقائمة مدير الموقع، فما انسترجعت.'; return; }
+    }
+    if (state.subjects.length && !await ask('الاسترجاع يستبدل كل المواد الحالية.' + (skipped ? ` و ${skipped} من مواد النسخة مو بالقائمة وما راح تنضاف.` : ''), 'استبدال')) return;
+    state = data; save(); applyCatalog(); $('sheet').close();
   } catch(e){ $('err').textContent = 'هذا الملف مو نسخة احتياطية صالحة.'; }
 }
 
@@ -1095,26 +1225,39 @@ document.addEventListener('click', async e=>{
   const d = b.dataset, s = editing && current();
   if (b.id==='btnSettings') openSettings();
   else if (b.id==='btnProfile') openProfile();
-  else if (d.act==='custom') createSubject();
+  else if (d.act==='custom'){ if (isAdmin) createSubject(); }
   else if (d.act==='take'){
     const pick = catalog.find(x => x.id === $('pick').value);
-    if (pick) createSubject({name:pick.name, teacher:$('pickTeacher').checked ? pick.teacher : '', units:pick.units, course:pick.course});
+    if (pick){
+      const own = !!pick.teacher && !$('pickTeacher').checked;
+      createSubject({cat:pick.id, name:pick.name, teacher:own ? '' : pick.teacher, units:pick.units, course:pick.course, ...(own ? {ownTeacher:true} : {})});
+    }
   }
   else if (b.id==='gateCancel') $('gate').close();
   else if (d.act==='admin') openGate();
   else if (d.user){ viewing = d.user; drawAdmin(); $('sheet').scrollTop = 0; }
   else if (d.act==='back'){ viewing = null; drawAdmin(); }
+  else if (d.act==='sendIdea') sendIdea(b);
+  else if (d.tab){ adminTab = d.tab; editKey = null; drawAdmin(); }
+  else if (d.catedit){ editKey = 'c:' + d.catedit; drawAdmin(); $('edName')?.focus(); }
+  else if (d.sugedit){ editKey = 's:' + d.sugedit; drawAdmin(); $('edName')?.focus(); }
+  else if (d.act==='cancelEdit'){ editKey = null; drawAdmin(); }
+  else if (d.act==='saveEdit') saveEdit();
+  else if (d.sugadd) approveIdea(ideas.find(i => i.key === d.sugadd));
+  else if (d.sugno){
+    const i = ideas.find(x => x.key === d.sugno);
+    if (i && await ask(`ترفض اقتراح "${i.name}"؟`, 'ارفض')) dropIdea(i.key);
+  }
   else if (d.act==='catMine') writeCatalog(catalog.concat(cleanCatalog(missingMine())));
   else if (d.act==='catAdd'){
-    const name = $('catName').value.trim(), units = parseNum($('catUnits').value);
-    if (!name) adminNote('اكتب اسم المادة.');
-    else if (!(units >= .5 && units <= 20)) adminNote('الوحدات بين 0.5 و 20.');
-    else if (catalog.some(e => e.name === name && e.course === +$('catCourse').value)) adminNote('هاي المادة موجودة بالقائمة.');
-    else writeCatalog(catalog.concat(cleanCatalog([{id:uid(), name, units, teacher:$('catTeacher').value.trim(), course:+$('catCourse').value}])));
+    const v = readEntry('cat');
+    if (v.error) note('addErr', v.error);
+    else if (inCatalog(v)) note('addErr', 'هاي المادة موجودة بالقائمة.');
+    else writeCatalog(catalog.concat(cleanCatalog([{...v, id:uid()}])));
   }
   else if (d.catdel){
     const e = catalog.find(x => x.id === d.catdel);
-    if (e && await ask(`تحذف "${e.name}" من القائمة؟ اللي ضافوها قبل تبقى عندهم.`)) writeCatalog(catalog.filter(x => x.id !== e.id));
+    if (e && await ask(`تحذف "${e.name}" من القائمة؟ اللي ضافوها قبل تبقى عندهم بدرجاتها.`)) writeCatalog(catalog.filter(x => x.id !== e.id));
   }
   else if (d.act==='pickPhoto') $('photo').click();
   else if (d.act==='removePhoto'){ state.profile.photo = ''; save(); openProfile(); }
