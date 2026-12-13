@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-eR9Fw1kAtqX55uaTZfm4e5CXibHTffQ/ekkksoy7rv0=' 'sha256-sWjn60PjyKmwMVcB7YyoDBP+QFCOY4Y/FO11N/rggsQ=' https://www.gstatic.com https://apis.google.com; style-src 'unsafe-inline'; img-src 'self' data: https://*.googleusercontent.com; connect-src https://*.googleapis.com; frame-src https://moaddali-2c8fc.firebaseapp.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-eR9Fw1kAtqX55uaTZfm4e5CXibHTffQ/ekkksoy7rv0=' 'sha256-+u67E/d4M+SAp17EypjlS3gEXyx5oKuWw4QGJ1M+Iuo=' https://www.gstatic.com https://apis.google.com; style-src 'unsafe-inline'; img-src 'self' data: https://*.googleusercontent.com; connect-src https://*.googleapis.com; frame-src https://moaddali-2c8fc.firebaseapp.com; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>معدّلي</title>
@@ -420,7 +420,8 @@ const hosted = typeof window.claude?.use === 'function';
 const FIREBASE = {apiKey:'AIzaSyAIDUWF3fVOsH_n7PSBLGMsHoCqFU_CBbk', authDomain:'moaddali-2c8fc.firebaseapp.com',
   projectId:'moaddali-2c8fc', appId:'1:818804264210:web:cd3c359a4550daa623f7cb'};
 const FB_SDK = 'https://www.gstatic.com/firebasejs/13.5.0/';
-let web = null, account = null, stopListening = null, accountNote = '';
+let web = null, account = null, stopListening = null, accountNote = '', accountError = '', blockedByPolicy = '';
+document.addEventListener('securitypolicyviolation', e => { blockedByPolicy = 'CSP ' + e.effectiveDirective + ' ' + e.blockedURI; });
 const PRIVACY = 'المستخدمين الثانين ما يشوفون درجاتك. مدير الموقع يقدر يشوف حسابك ودرجاتك.';
 /* صلاحية الآدمن تقررها قواعد السيرفر، مو الصفحة */
 let isAdmin = false, hasKey = false, catalog = [], stopCatalog = null;
@@ -453,6 +454,12 @@ function showSync(){
   $('sync').textContent = !ready ? '' : saveError ? '! ما انحفظ آخر تغيير' : accountNote ? accountNote
     : !cloudDoc ? (web ? 'محفوظ بهذا المتصفح فقط. سجّل دخولك حتى تنحفظ بحسابك. مدير الموقع يقدر يشوف الحسابات.' : 'محفوظ بهذا المتصفح فقط')
     : (dirty || writing) ? 'جاري الحفظ…' : `✓ محفوظ بحسابك${account ? ' ' + account.email : ''}، ويظهر على كل أجهزتك`;
+  if (ready && accountError){
+    const retry = document.createElement('button'), why = document.createElement('div');
+    retry.textContent = 'جرّب مرة ثانية'; retry.addEventListener('click', ()=>location.reload());
+    why.dir = 'ltr'; why.textContent = accountError; why.style.cssText = 'font-size:.75rem;overflow-wrap:anywhere;margin:.35rem 0';
+    $('sync').append(why, retry);
+  }
 }
 function loadLocal(){
   try { const raw = localStorage.getItem(KEY); if (raw) state = sanitize(JSON.parse(raw)); }
@@ -586,7 +593,12 @@ async function initAccount(){
     const fb = app.initializeApp(FIREBASE);
     web = {au, fs:store, auth:au.getAuth(fb), db:store.getFirestore(fb)};
     au.onAuthStateChanged(web.auth, useAccount);
-  } catch(e){ accountNote = 'خدمة الحسابات ما اشتغلت. الدرجات تنحفظ بهذا المتصفح فقط.'; showSync(); }
+  } catch(e){
+    /* مخالفة سياسة الصفحة توصل بحدث منفصل، فننطيها لحظة */
+    await new Promise(r => setTimeout(r, 100));
+    accountError = (blockedByPolicy || `${e?.name}: ${e?.message}`).slice(0, 200);
+    accountNote = 'خدمة الحسابات ما اشتغلت. الدرجات تنحفظ بهذا المتصفح فقط.'; showSync();
+  }
 }
 function pushNow(){
   if (!cloudDoc || !ready || !dirty) return;
