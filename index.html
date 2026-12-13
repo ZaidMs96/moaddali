@@ -89,6 +89,10 @@ input[type=range]{width:100%;min-height:44px;accent-color:var(--fill)}
 #confirm .row{justify-content:flex-end}
 .head-actions{display:flex;gap:.5rem;flex-wrap:wrap;justify-content:flex-end}
 [hidden]{display:none!important}
+.avatar{width:var(--s);height:var(--s);border-radius:50%;object-fit:cover;display:inline-flex;align-items:center;justify-content:center;background:var(--fill);color:#fff;font-weight:700;font-size:calc(var(--s)*.45);line-height:1;flex:none}
+.me{display:inline-flex;align-items:center;gap:.4rem;padding-inline:.4rem .75rem}
+.me span:last-child{max-width:6rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.center{display:flex;flex-direction:column;align-items:center;gap:.6rem}
 .err{color:var(--bad);font-size:.875rem;min-height:1.3em;margin:.4rem 0 0}
 @media (max-width:30rem){.stats{grid-template-columns:1fr}.stats div{display:flex;justify-content:space-between;align-items:center}}
 </style>
@@ -100,9 +104,11 @@ input[type=range]{width:100%;min-height:44px;accent-color:var(--fill)}
     <div class="head-actions">
       <button id="btnInstall" hidden>ثبّته كبرنامج</button>
       <button class="primary" id="btnAccount" hidden>تسجيل الدخول</button>
+      <button class="me" id="btnProfile" aria-label="الملف الشخصي" hidden></button>
       <button id="btnSettings">الإعدادات</button>
     </div>
   </div>
+  <div class="muted" id="who" style="overflow-wrap:anywhere" hidden></div>
   <div class="muted" id="sync" role="status" style="margin-bottom:.75rem"></div>
   <div id="overview"></div>
   <div id="alerts"></div>
@@ -280,7 +286,11 @@ function sanitize(d){
   if (!d || !Array.isArray(d.subjects)) throw new Error('bad');
   const pass = num(d.settings?.pass, 0, 100, 60), target = num(d.settings?.target, 0, 100, 70);
   const keep = id => /^[a-z0-9]{1,12}$/.test(id) ? id : uid();
-  return {settings:{pass, target, basis:d.settings?.basis==='final'?'final':'first', improve:d.settings?.improve==='best'?'best':'last'}, subjects:d.subjects.map(s=>({
+  const profile = emptyProfile(), p = d.profile || {};
+  for (const key of Object.keys(profile)) if (key!=='photo' && typeof p[key]==='string') profile[key] = p[key].slice(0,60);
+  /* الصورة تُقبل فقط كصورة صغيرة مولّدة داخل البرنامج */
+  if (typeof p.photo==='string' && p.photo.length<=80000 && /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(p.photo)) profile.photo = p.photo;
+  return {profile, settings:{pass, target, basis:d.settings?.basis==='final'?'final':'first', improve:d.settings?.improve==='best'?'best':'last'}, subjects:d.subjects.map(s=>({
     id:keep(s.id), name:String(s.name ?? 'مادة'), teacher:String(s.teacher ?? ''), retake:s.retake===true, course:s.course===2?2:1, units:num(s.units,0.5,20,2),
     mode:s.mode==='direct'?'direct':'detail', direct:num(s.direct,0,30,null),
     final:num(s.final,0,70,null), second:num(s.second,0,70,null), expected:num(s.expected,0,70,null),
@@ -293,7 +303,9 @@ function sanitize(d){
   }))};
 }
 
-let state = {settings:{pass:60,target:70,basis:'first',improve:'last'}, subjects:[]};
+const emptyProfile = () => ({name:'', stage:'', university:'', college:'', dept:'', year:'', photo:''});
+const blank = () => ({settings:{pass:60,target:70,basis:'first',improve:'last'}, subjects:[], profile:emptyProfile()});
+let state = blank();
 let course = 1, editing = null;
 /* ---------- التخزين: داخل Claude حسابه، وعلى الموقع حساب Google إذا سجّل دخوله، وإلا هذا المتصفح ---------- */
 const hosted = typeof window.claude?.use === 'function';
@@ -301,13 +313,31 @@ const hosted = typeof window.claude?.use === 'function';
 const FIREBASE = {apiKey:'AIzaSyAIDUWF3fVOsH_n7PSBLGMsHoCqFU_CBbk', authDomain:'moaddali-2c8fc.firebaseapp.com',
   projectId:'moaddali-2c8fc', appId:'1:818804264210:web:cd3c359a4550daa623f7cb'};
 const FB_SDK = 'https://www.gstatic.com/firebasejs/13.5.0/';
-const blank = () => ({settings:{pass:60,target:70,basis:'first',improve:'last'}, subjects:[]});
 let web = null, account = null, stopListening = null, accountNote = '';
 const PRIVACY = 'المستخدمين الثانين ما يشوفون درجاتك. صاحب الموقع يقدر يشوف البيانات المحفوظة بالحسابات من لوحة التحكم.';
 let ready = false, cloudDoc = null, lastJson = '', writing = false, dirty = false, saveTimer = null;
 let saveError = false, loadNote = '', downloads = null;
 
+const PERSON = '<svg viewBox="0 0 24 24" width="60%" height="60%" fill="currentColor" aria-hidden="true"><circle cx="12" cy="8" r="4.2"/><path d="M3.5 21c.6-4.6 4-7 8.5-7s7.9 2.4 8.5 7z"/></svg>';
+const displayName = () => state.profile.name.trim() || account?.displayName || '';
+function avatar(size){
+  const src = state.profile.photo || account?.photoURL || '';
+  if (src) return `<img class="avatar" style="--s:${size}px" src="${esc(src)}" alt="" referrerpolicy="no-referrer">`;
+  const letter = [...displayName()][0];
+  return `<span class="avatar" style="--s:${size}px" aria-hidden="true">${letter ? esc(letter) : PERSON}</span>`;
+}
+function drawAccount(){
+  const me = $('btnProfile'), show = ready && !(web && !account);
+  me.hidden = !show;
+  if (show){
+    const html = avatar(32) + `<span>${esc(displayName().split(/\s+/)[0] || 'ملفي')}</span>`;
+    if (me.dataset.drawn !== html){ me.innerHTML = html; me.dataset.drawn = html; }
+  }
+  const p = state.profile, line = [p.stage, p.college, p.dept, p.university, p.year].map(x=>x.trim()).filter(Boolean).join(' · ');
+  $('who').textContent = line; $('who').hidden = !(show && line);
+}
 function showSync(){
+  drawAccount();
   $('btnAccount').hidden = !(web && !account);
   $('sync').textContent = !ready ? '' : saveError ? '! ما انحفظ آخر تغيير' : accountNote ? accountNote
     : !cloudDoc ? (web ? 'محفوظ بهذا المتصفح فقط. سجّل دخولك حتى تنحفظ بحسابك.' : 'محفوظ بهذا المتصفح فقط')
@@ -368,11 +398,12 @@ async function offerGuest(cloudExists){
   let guest;
   try { guest = sanitize(JSON.parse(localStorage.getItem(KEY))); } catch(e){ return; }
   const n = guest.subjects.length;
-  if (!n) return;
+  if (!n && !Object.values(guest.profile).some(Boolean)) return;
+  const what = n ? `${n} من المواد` : 'ملف شخصي';
   if (cloudExists){
-    if (JSON.stringify(guest) === lastJson || await ask(`حسابك بيه درجات محفوظة. وبهذا المتصفح ${n} من المواد بدون حساب، يشوفها أي واحد يفتح الموقع هنا. تمسحها من المتصفح؟`, 'امسحها'))
+    if (JSON.stringify(guest) === lastJson || await ask(`حسابك بيه درجات محفوظة. وبهذا المتصفح ${what} بدون حساب، يشوفها أي واحد يفتح الموقع هنا. تمسحها من المتصفح؟`, 'امسحها'))
       localStorage.removeItem(KEY);
-  } else if (await ask(`بهذا المتصفح ${n} من المواد بدون حساب. تنقلها لحسابك ${who.email}؟`, 'انقلها') && account === who){
+  } else if (await ask(`بهذا المتصفح ${what} بدون حساب. تنقلها لحسابك ${who.email}؟`, 'انقلها') && account === who){
     state = guest; save(); render(); await flush();
     /* ما تنمسح من المتصفح إلا بعد ما يأكد السيرفر */
     if (account === who && !dirty && !writing && !saveError) localStorage.removeItem(KEY);
@@ -404,6 +435,11 @@ async function initAccount(){
     web = {au, fs:store, auth:au.getAuth(fb), db:store.getFirestore(fb)};
     au.onAuthStateChanged(web.auth, useAccount);
   } catch(e){ accountNote = 'خدمة الحسابات ما اشتغلت. الدرجات تنحفظ بهذا المتصفح فقط.'; showSync(); }
+}
+function pushNow(){
+  if (!cloudDoc || !ready || !dirty) return;
+  clearTimeout(saveTimer); dirty = false; lastJson = JSON.stringify(state);
+  cloudDoc.set({json:lastJson}).catch(()=>{});
 }
 /* لازم تنفتح النافذة مباشرة من الضغطة، حتى لا يمنعها المتصفح */
 function signIn(){
@@ -769,6 +805,33 @@ function onSheetInput(e){
   save(); updateSheet();
 }
 
+/* ---------- الملف الشخصي ---------- */
+const PROFILE_FIELDS = [['name','الاسم',''], ['stage','المرحلة الدراسية','مثلاً: ماجستير'], ['university','الجامعة',''],
+  ['college','الكلية',''], ['dept','القسم',''], ['year','السنة الدراسية','مثلاً: 2026–2027']];
+function openProfile(){
+  editing = null;
+  const p = state.profile;
+  $('sheetTitle').textContent = 'الملف الشخصي';
+  $('sheetBody').innerHTML = `<div class="card center"><div id="sheetAvatar">${avatar(96)}</div>
+      <div class="row" style="justify-content:center"><button data-act="pickPhoto">تغيير الصورة</button>
+      ${p.photo ? '<button class="danger" data-act="removePhoto">حذف الصورة</button>' : ''}</div>
+      <input type="file" id="photo" accept="image/*" hidden><div class="err" id="err" role="alert"></div></div>
+    <div class="card"><div class="fields" style="margin-top:0">${PROFILE_FIELDS.map(([key,label,hint])=>
+      `<label>${label}<input type="text" maxlength="60" data-profile="${key}" value="${esc(p[key])}" placeholder="${esc(key==='name' ? account?.displayName || '' : hint)}"></label>`).join('')}</div></div>
+    ${web ? `<div class="card"><p style="margin-top:0;overflow-wrap:anywhere">${account ? 'دخلت بحساب ' + esc(account.email) + '.' : 'سجّل دخولك بحساب Google حتى تنحفظ درجاتك وتظهر على كل أجهزتك.'} ${PRIVACY}</p>
+      <div class="row" style="justify-content:flex-start">${account ? '<button data-act="switch">تبديل الحساب</button><button class="danger" data-act="signout">تسجيل الخروج</button>' : '<button data-act="signin">تسجيل الدخول</button>'}</div></div>` : ''}`;
+  if (!$('sheet').open) $('sheet').showModal();
+}
+async function setPhoto(file){
+  try {
+    const img = await createImageBitmap(file);
+    const side = Math.min(img.width, img.height), c = document.createElement('canvas'); c.width = c.height = 160;
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0,0,160,160);
+    g.drawImage(img, (img.width-side)/2, (img.height-side)/2, side, side, 0, 0, 160, 160);
+    state.profile.photo = c.toDataURL('image/jpeg', .85); save(); openProfile();
+  } catch(e){ $('err').textContent = 'هذي مو صورة أقدر أقراها. جرّب JPG أو PNG.'; }
+}
+
 /* ---------- الإعدادات ---------- */
 function openSettings(){
   editing = null;
@@ -781,8 +844,6 @@ function openSettings(){
       <label>رسوب الكورس الأول يُحسب<select data-basis>${options([['first','من الدور الأول'],['final','بعد الدور الثاني']], set.basis)}</select></label>
     </div></div>
     <div class="err" id="err" role="alert"></div>
-    ${web ? `<div class="card"><p style="margin-top:0">${account ? 'دخلت بحساب ' + esc(account.email) + '.' : 'سجّل دخولك بحساب Google حتى تنحفظ درجاتك وتظهر على كل أجهزتك.'} ${PRIVACY}</p>
-      <button data-act="${account ? 'signout' : 'signin'}">${account ? 'تسجيل الخروج' : 'تسجيل الدخول'}</button></div>` : ''}
     <div class="card"><p style="margin-top:0">${cloudDoc?'درجاتك محفوظة بحسابك. النسخة الاحتياطية للاحتياط.':'درجاتك محفوظة بهذا المتصفح فقط. نزّل نسخة احتياطية حتى لا تضيع.'}</p>
       <div class="row" style="justify-content:flex-start">
         <button data-act="export">تنزيل نسخة احتياطية</button>
@@ -806,7 +867,8 @@ async function exportData(){
 }
 async function importData(file){
   try {
-    const data = sanitize(JSON.parse(await file.text()));
+    const raw = JSON.parse(await file.text()), data = sanitize(raw);
+    if (!raw.profile) data.profile = state.profile;
     if (state.subjects.length && !await ask('الاسترجاع يستبدل كل المواد الحالية.', 'استبدال')) return;
     state = data; save(); $('sheet').close();
   } catch(e){ $('err').textContent = 'هذا الملف مو نسخة احتياطية صالحة.'; }
@@ -825,6 +887,10 @@ document.addEventListener('click', async e=>{
   const b = e.target.closest('button'); if (!b) return;
   const d = b.dataset, s = editing && current();
   if (b.id==='btnSettings') openSettings();
+  else if (b.id==='btnProfile') openProfile();
+  else if (d.act==='pickPhoto') $('photo').click();
+  else if (d.act==='removePhoto'){ state.profile.photo = ''; save(); openProfile(); }
+  else if (d.act==='switch'){ pushNow(); signIn(); }
   else if (b.id==='btnDone') $('sheet').close();
   else if (b.id==='btnAccount' || d.act==='signin') signIn();
   else if (d.act==='signout') signOut();
@@ -850,7 +916,9 @@ document.addEventListener('click', async e=>{
 });
 $('sheetBody').addEventListener('input', e=>{
   if (editing) return onSheetInput(e);
-  const el = e.target; if (!el.dataset.path) return;
+  const el = e.target;
+  if (el.dataset.profile){ state.profile[el.dataset.profile] = el.value.slice(0,60); save(); $('sheetAvatar').innerHTML = avatar(96); return; }
+  if (!el.dataset.path) return;
   const v = parseNum(el.value), bad = v===null || Number.isNaN(v) || v<0 || v>100;
   el.setAttribute('aria-invalid', bad);
   $('err').textContent = bad ? 'اكتب رقم بين 0 و 100.' : '';
@@ -858,6 +926,7 @@ $('sheetBody').addEventListener('input', e=>{
 });
 $('sheetBody').addEventListener('change', async e=>{
   const el = e.target;
+  if (el.id==='photo'){ if (el.files[0]) setPhoto(el.files[0]); el.value=''; return; }
   if (el.id==='file'){ if (el.files[0]) importData(el.files[0]); el.value=''; return; }
   if (el.dataset.basis !== undefined){ state.settings.basis = el.value; save(); return; }
   if (el.dataset.improve !== undefined){ state.settings.improve = el.value; save(); return; }
