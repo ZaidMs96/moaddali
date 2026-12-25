@@ -241,7 +241,8 @@ button.primary.destroy::before{content:none}
 button.x{width:44px;min-height:44px;padding:0;display:grid;place-items:center;border-radius:50%;flex:none}
 button.x::before{border-radius:50%;inset:3px}
 .x svg{width:16px;height:16px}
-.sheet-head .acts{gap:.5rem;align-items:center;flex:none}
+/* الإكس بجهة والحفظ بالجهة الثانية، حتى ما تنضغط وحدة بدل الثانية */
+.sheet-head h3{flex:1}
 .sheet-body>.x{position:absolute;top:.7rem;inset-inline-end:.7rem}
 #confirmText,#gateTitle,#wipeTitle,#leaveTitle{padding-inline-end:3rem}
 #confirm .sheet-body,#gate .sheet-body,#wipe .sheet-body,#leave .sheet-body{padding-top:1.25rem}
@@ -369,8 +370,9 @@ setTheme(savedTheme());
 
 <dialog id="sheet" aria-labelledby="sheetTitle">
   <div class="sheet-head">
+    <button type="button" class="x" data-close aria-label="إغلاق"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
     <h3 id="sheetTitle"></h3>
-    <div class="acts"><button class="primary" id="btnDone">تم</button><button type="button" class="x" data-close aria-label="إغلاق"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
+    <button class="primary" id="btnDone" autofocus>تم</button>
   </div>
   <div class="sheet-body" id="sheetBody"></div>
 </dialog>
