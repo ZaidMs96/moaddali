@@ -2,79 +2,100 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-4Lj+G5PoDUmSjoZdb2g++gFCCJ1eYGZGS0nfC83CsjM=' 'sha256-1rsQWTWTyVshCRNVeneR82ZuTlkOu3F4G8x+ScdRlTc=' https://www.gstatic.com https://apis.google.com; style-src 'unsafe-inline'; img-src 'self' data: https://*.googleusercontent.com; connect-src https://*.googleapis.com; frame-src https://moaddali-2c8fc.firebaseapp.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-4Lj+G5PoDUmSjoZdb2g++gFCCJ1eYGZGS0nfC83CsjM=' 'sha256-kebjYDJlzBv7FIOb3MMeLHA/GtYZphf+nTtjQKLrhqo=' https://www.gstatic.com https://apis.google.com; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://*.googleusercontent.com; connect-src https://*.googleapis.com; frame-src https://moaddali-2c8fc.firebaseapp.com; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="light dark">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#d9f0f7">
 <title>معدّلي</title>
 <meta name="claude:search" content="A grade calculator in Arabic for a two-course academic year. You enter coursework and final exam marks per subject and see the weighted average, the marks still needed to pass and to reach the required average, and warnings. Also a GPA planner or marks tracker.">
 <style>
+/* Alexandria، رخصة SIL OFL 1.1: github.com/Gue3bara/Alexandria */
+@font-face{font-family:Alexandria;src:url(alexandria.woff2) format('woff2');font-weight:400 800;font-display:swap}
 :root{
-  --bg:#f2f2f7; --card:#fff; --field:#f2f2f7; --text:#1c1c1e; --muted:#55555b; --line:#d1d1d6;
-  --accent:#0060c0; --accent-soft:#8cc4f5; --fill:#0066cc; --track:#e3e3e8;
-  --ok:#1b6e31; --warn:#8f4700; --bad:#b91c1c;
-  --ok-bg:#e3f4e7; --warn-bg:#fdefdc; --bad-bg:#fde8e8; --info-bg:#e5f0fc;
+  --bg:#eff8f8; --card:#fff; --field:#ffffffb8; --text:#12303b; --muted:#45606a; --line:#12303b1f; --edge:#6f909b;
+  --accent:#006675; --fill:#00737f; --track:#cfe3e6;
+  --ok:#125f36; --warn:#824200; --bad:#a51c36;
+  --ok-bg:#d6f3df; --warn-bg:#ffe8c9; --bad-bg:#ffdfe5; --info-bg:#d3eef3;
+  /* الزجاج: سطح شفاف، حافة بيضا تلمع، وظل بلون الخلفية */
+  --glass:linear-gradient(155deg,#ffffffe0,#ffffff8c);
+  --rim:inset 0 1px 0 #fff,inset 0 -14px 28px -20px #3aa3b080;
+  --shadow:var(--rim),0 1px 2px #1a5a6614,0 16px 34px -18px #1a5a6652; --shadow-up:var(--rim),0 2px 4px #1a5a661a,0 24px 44px -18px #1a5a6670;
+  /* الجيلي: لمعة فوق، وضوء خفيف من جوه */
+  --gel:linear-gradient(180deg,#067c8a,#006f7c 55%,#006471); --gel-glow:inset 0 1.5px 1px #ffffff8c,inset 0 -7px 12px -6px #6fe3e680,0 8px 18px -8px #00646fa6;
+  --gel-saai:linear-gradient(180deg,#4fc9cf,#12a2ae 55%,#078c99); --gel-final:linear-gradient(180deg,#ffd9a0,#ffb763 55%,#fb9f45);
   /* توقيت موحّد: الدخول يتباطأ، والخروج أسرع بحوالي الثلث */
-  --enter:.3s; --exit:.2s; --quick:.12s; --ease-out:cubic-bezier(.22,1,.36,1); --ease-in:cubic-bezier(.4,0,1,1);
-  --shadow:0 1px 2px #0000000d,0 2px 8px #0000000a; --shadow-up:0 2px 4px #0000000f,0 8px 20px #00000014;
-}
-@media (prefers-color-scheme:dark){
-  :root{
-    --bg:#000; --card:#1c1c1e; --field:#2c2c2e; --text:#f5f5f7; --muted:#b4b4bc; --line:#3a3a3c;
-    --accent:#4aa8ff; --accent-soft:#1f5c99; --fill:#0066cc; --track:#38383a;
-    --ok:#5ad67a; --warn:#ffb340; --bad:#ff7b72;
-    --ok-bg:#12301b; --warn-bg:#3a2a0e; --bad-bg:#3b1716; --info-bg:#102a45;
-    --shadow:none; --shadow-up:0 0 0 1px #48484a;
-  }
+  --enter:.3s; --exit:.2s; --quick:.12s; --ease-out:cubic-bezier(.22,1,.36,1); --ease-in:cubic-bezier(.4,0,1,1); --jelly:cubic-bezier(.3,1.9,.5,1);
 }
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);line-height:1.5;
-  font-family:-apple-system,BlinkMacSystemFont,"SF Arabic","Segoe UI",Tahoma,sans-serif;font-size:1.0625rem}
-main{max-width:46rem;margin:0 auto;padding:calc(1rem + env(safe-area-inset-top)) 1rem calc(4rem + env(safe-area-inset-bottom))}
-h1{font-size:2.125rem;margin:.5rem 0;letter-spacing:0}
-h2{font-size:1.25rem;margin:1.75rem 0 .5rem}
-h3{font-size:1.0625rem;margin:0}
+html{background:var(--bg);scrollbar-color:#8fb4bc transparent}
+dialog{scrollbar-width:thin;scrollbar-color:#8fb4bc transparent}
+body{margin:0;color:var(--text);line-height:1.6;font-family:Alexandria,-apple-system,BlinkMacSystemFont,"SF Arabic","Segoe UI",Tahoma,sans-serif;font-size:1rem}
+/* ألوان الشربت ورا الزجاج: ثابتة وما تتحرك وية التمرير */
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:
+  radial-gradient(42rem 34rem at 92% -6%,#bfe6ff,#bfe6ff00 70%),
+  radial-gradient(36rem 32rem at 4% 14%,#ffdcc0,#ffdcc000 70%),
+  radial-gradient(40rem 36rem at 100% 74%,#ffd3dd,#ffd3dd00 70%),
+  radial-gradient(44rem 38rem at 6% 98%,#c6f0d2,#c6f0d200 70%),var(--bg)}
+main{max-width:46rem;margin:0 auto;padding:calc(1.25rem + env(safe-area-inset-top)) 1rem calc(4rem + env(safe-area-inset-bottom))}
+h1{font-size:2rem;font-weight:800;line-height:1.3;margin:.25rem 0}
+h2{font-size:1.1875rem;font-weight:700;margin:1.75rem .25rem .6rem}
+h3{font-size:1rem;font-weight:700;margin:0}
 .top{display:flex;align-items:center;justify-content:space-between;gap:.5rem}
+#who,#sync{margin:.35rem .1rem 0}
 button,input,select{font:inherit;color:inherit}
-button{min-height:44px;border:0;border-radius:12px;background:var(--card);color:var(--accent);padding:0 1rem;cursor:pointer;font-weight:600}
-button{touch-action:manipulation;-webkit-tap-highlight-color:transparent;
-  transition:transform var(--quick) var(--ease-out),filter var(--quick),background-color .2s,box-shadow .2s var(--ease-out)}
-button:active:not(:disabled){transform:scale(.97);filter:brightness(.92)}
+button{min-height:44px;border:1px solid #fff;border-radius:99px;background:linear-gradient(180deg,#fff,#ffffffa8);color:var(--accent);padding:0 1.15rem;cursor:pointer;font-weight:600;font-size:.9375rem;
+  box-shadow:inset 0 -6px 10px -7px #3aa3b073,0 6px 14px -9px #1a5a6680;touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+  transition:transform .4s var(--jelly),filter var(--quick),background-color .2s,box-shadow .2s var(--ease-out)}
+/* ينضغط مثل الجيلي ويرجع لشكله */
+button:active:not(:disabled){transform:scale(1.03,.93);transition-duration:var(--quick)}
 button:disabled{opacity:.5;cursor:default}
-@media (hover:hover){button:hover:not(:disabled){filter:brightness(.95)}}
-button.primary{background:var(--fill);color:#fff}
+@media (hover:hover){button:hover:not(:disabled){filter:brightness(1.04) saturate(1.1)}}
+button.primary{background:var(--gel);border-color:#00646f;color:#fff;box-shadow:var(--gel-glow)}
 button.danger{color:var(--bad)}
-button.plain{background:transparent;padding:0 .5rem}
+button.plain{background:transparent;border-color:transparent;box-shadow:none;padding:0 .5rem}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-.card{background:var(--card);border-radius:16px;padding:1rem;margin-bottom:.75rem;box-shadow:var(--shadow)}
-.muted{color:var(--muted);font-size:.9375rem}
+.card{background:var(--glass);border:1px solid #ffffffd9;border-radius:24px;padding:1.1rem;margin-bottom:.85rem;box-shadow:var(--shadow)}
+.muted{color:var(--muted);font-size:.875rem}
 .num{font-variant-numeric:tabular-nums}
-.hero-num{font-size:3.5rem;font-weight:700;line-height:1.1}
 .row{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;justify-content:space-between}
 
-/* مسطرة المئة */
-.ruler{position:relative;height:14px;background:var(--track);border-radius:7px;margin:.75rem 0 1.6rem}
-.ruler span{position:absolute;top:0;bottom:0}
-.ruler .s{background:var(--accent);inset-inline-start:0;border-start-start-radius:7px;border-end-start-radius:7px;transition:width .25s}
-.ruler .f{background:var(--accent-soft);transition:width .25s}
-.ruler .n{background:repeating-linear-gradient(45deg,var(--warn) 0 3px,transparent 3px 7px)}
-.ruler i{position:absolute;top:-4px;height:22px;width:2px;background:var(--text);margin-inline-start:-1px}
-.ruler b{position:absolute;top:20px;font-size:.75rem;color:var(--muted);font-weight:600;transform:translateX(50%);white-space:nowrap}
+/* المعدل */
+.hero{border-radius:32px;padding:1.4rem 1.4rem 1.2rem}
+.hero-num{display:flex;align-items:baseline;gap:.6rem;font-size:clamp(4rem,17vw,5.75rem);font-weight:700;line-height:1.15;margin-top:.2rem}
+.hero-num small{font-size:1rem;font-weight:500;color:var(--muted)}
+.hero .stats{margin:.9rem 0 .7rem}
 
-.chip{display:inline-flex;gap:.35rem;align-items:center;border-radius:99px;padding:.2rem .75rem;font-size:.875rem;font-weight:700}
+/* مسطرة المئة: أنبوبة زجاج، والدرجات جيلي بداخلها */
+.ruler{--h:20px;position:relative;height:var(--h);margin:.85rem 0 1.75rem;border-radius:99px;
+  background:linear-gradient(180deg,#bfd6da,#dcebed 40%,#f7fcfc);box-shadow:inset 0 2px 4px #12505c40,inset 0 0 0 1px #ffffffb3,0 1px 0 #fff,0 0 0 1px #12505c1f}
+.hero .ruler{--h:36px;margin-bottom:1.9rem}
+.ruler span{position:absolute;top:2px;bottom:2px}
+.ruler .s{background:var(--gel-saai);inset-inline-start:0;border-start-start-radius:99px;border-end-start-radius:99px;transition:width .25s}
+.ruler .s:last-of-type{border-radius:99px}
+.ruler .f{background:var(--gel-final);border-start-end-radius:99px;border-end-end-radius:99px;transition:width .25s}
+.ruler .n{background:repeating-linear-gradient(45deg,#c76a12 0 2px,transparent 2px 7px)}
+.ruler::after{content:"";position:absolute;inset:3px 9px auto;height:32%;border-radius:99px;background:linear-gradient(180deg,#ffffffc7,#ffffff26);pointer-events:none}
+.ruler i{position:absolute;top:-3px;height:calc(var(--h) + 6px);width:2px;border-radius:2px;background:var(--text);margin-inline-start:-1px;z-index:1}
+.ruler b{position:absolute;top:calc(var(--h) + 5px);font-size:.75rem;color:var(--muted);font-weight:600;line-height:1.3;transform:translateX(50%);white-space:nowrap}
+/* أول فتحة بس: الأنبوبة تمتلي */
+@keyframes pour{from{width:0}}
+.intro .hero .ruler .s{animation:pour 1s var(--ease-out)}
+
+.chip{display:inline-flex;gap:.35rem;align-items:center;border-radius:99px;padding:.2rem .75rem;font-size:.8125rem;font-weight:700;box-shadow:inset 0 1px 0 #ffffffd9,inset 0 -5px 8px -6px #0000001f}
 .ok{color:var(--ok);background:var(--ok-bg)} .warn{color:var(--warn);background:var(--warn-bg)}
 .bad{color:var(--bad);background:var(--bad-bg)} .info{color:var(--accent);background:var(--info-bg)}
-.alert{display:flex;gap:.6rem;border-radius:12px;padding:.7rem .9rem;margin-bottom:.5rem;font-size:.9375rem}
+.alert{display:flex;gap:.65rem;border-radius:18px;padding:.75rem .95rem;margin-bottom:.55rem;font-size:.9375rem;box-shadow:inset 0 1px 0 #ffffffd9}
 .alert span:last-child{color:var(--text)}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem;margin:0}
-.stats div{background:var(--field);border-radius:10px;padding:.5rem .6rem}
+.stats div{background:#ffffff9e;border-radius:16px;padding:.55rem .75rem;box-shadow:inset 0 1px 3px #12505c21,0 1px 0 #fff}
 .stats dt{font-size:.8125rem;color:var(--muted)}
-.stats dd{margin:0;font-weight:700;font-size:1.125rem}
-.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--track);border-radius:12px;padding:3px;gap:3px;margin-bottom:.75rem}
-.seg button{background:transparent;color:var(--text);border-radius:10px;min-height:44px}
-.seg button[aria-pressed="true"]{background:var(--card);box-shadow:0 1px 3px #0003}
-.subject{display:block;width:100%;text-align:start;color:var(--text);font-weight:400;padding:1rem;border-radius:16px;margin-bottom:.75rem}
-.subject .name{font-weight:700;font-size:1.125rem;overflow-wrap:anywhere}
-.plan-row{display:flex;justify-content:space-between;gap:1rem;padding:.6rem 0;border-top:1px solid var(--line)}
+.stats dd{margin:0;font-weight:700;font-size:1.0625rem}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:#b9d6db73;border-radius:99px;padding:4px;gap:4px;margin-bottom:.85rem;box-shadow:inset 0 2px 5px #12505c2e,0 1px 0 #fff}
+.seg button{background:transparent;border-color:transparent;box-shadow:none;color:var(--text)}
+.seg button[aria-pressed="true"]{background:linear-gradient(180deg,#fff,#ffffffc7);border-color:#fff;color:var(--accent);box-shadow:inset 0 -6px 10px -7px #3aa3b08c,0 4px 10px -5px #1a5a668c}
+.subject{display:block;width:100%;text-align:start;color:var(--text);font-weight:400;font-size:1rem;padding:1.1rem;border-radius:24px;transition:transform .2s var(--ease-out),box-shadow .2s var(--ease-out)}
+.subject .name{font-weight:700;font-size:1.0625rem;overflow-wrap:anywhere}
+.plan-row{display:flex;justify-content:space-between;gap:1rem;padding:.65rem 0;border-top:1px solid var(--line)}
 .plan-row span:first-child{overflow-wrap:anywhere}
 .pick{justify-content:flex-start;align-items:center;min-height:44px;color:var(--text);font-size:1rem;cursor:pointer}
 .pick input{width:24px;height:24px;flex:none;accent-color:var(--fill)}
@@ -82,91 +103,110 @@ button.plain{background:transparent;padding:0 .5rem}
 .pick strong{text-align:end;max-width:8.5rem}
 .retake .guess{margin:0 0 .6rem}
 .retake+h3,#plan h3{margin-top:1rem}
-.second-line{display:block;margin:.5rem 0 0}
+.second-line{display:block;margin:.6rem 0 0}
 
-dialog{border:0;border-radius:20px;padding:0;width:min(40rem,calc(100vw - 1rem));max-height:92vh;background:var(--bg);color:var(--text)}
+dialog{border:1px solid #ffffffd9;border-radius:32px;padding:0;width:min(40rem,calc(100vw - 1rem));max-height:92vh;color:var(--text);
+  background:linear-gradient(160deg,#f2fbfceb,#fff6eee0 55%,#eefaf1eb);-webkit-backdrop-filter:blur(28px) saturate(1.5);backdrop-filter:blur(28px) saturate(1.5);box-shadow:inset 0 1px 0 #fff,0 40px 80px -30px #0d3f4a8c}
 /* النوافذ: تظهر وتختفي بنفس الاتجاه، وأثناء الخروج ما تمنع اللمس */
 dialog{opacity:0;transform:translateY(1.5rem);overscroll-behavior:contain;
   transition:opacity var(--exit) var(--ease-in),transform var(--exit) var(--ease-in);
   transition:opacity var(--exit) var(--ease-in),transform var(--exit) var(--ease-in),overlay var(--exit) allow-discrete,display var(--exit) allow-discrete}
 dialog[open]{opacity:1;transform:none;transition-duration:var(--enter);transition-timing-function:var(--ease-out)}
 dialog:not([open]){pointer-events:none}
-dialog::backdrop{background:#0000;
+dialog::backdrop{background:#cfe6ec00;
   transition:background-color var(--exit);
   transition:background-color var(--exit),overlay var(--exit) allow-discrete,display var(--exit) allow-discrete}
-dialog[open]::backdrop{background:#0007;transition-duration:var(--enter)}
+dialog[open]::backdrop{background:#cfe6ecb3;transition-duration:var(--enter)}
 @starting-style{
   dialog[open]{opacity:0;transform:translateY(1.5rem)}
-  dialog[open]::backdrop{background:#0000}
+  dialog[open]::backdrop{background:#cfe6ec00}
 }
 html:has(dialog[open]){overflow:hidden}
-@media (prefers-reduced-motion:reduce){*,*::backdrop{animation:none!important;transition:none!important}}
-.sheet-head{position:sticky;top:0;background:var(--bg);
-  background:color-mix(in srgb,var(--bg) 82%,transparent);-webkit-backdrop-filter:saturate(1.6) blur(16px);backdrop-filter:saturate(1.6) blur(16px);display:flex;justify-content:space-between;align-items:center;gap:.5rem;padding:.75rem 1rem;z-index:2;border-bottom:1px solid var(--line)}
+.sheet-head{position:sticky;top:0;background:#f4fbfcc7;-webkit-backdrop-filter:saturate(1.6) blur(16px);backdrop-filter:saturate(1.6) blur(16px);display:flex;justify-content:space-between;align-items:center;gap:.75rem;padding:.75rem 1.1rem;z-index:2;border-bottom:1px solid var(--line)}
+.sheet-head h3{font-size:1.125rem;min-width:0;overflow-wrap:anywhere;line-height:1.4}
+.sheet-head button{flex:none}
 .sheet-body{padding:1rem}
 label{display:block;font-size:.875rem;color:var(--muted);min-width:0}
-input[type=text],input[type=password],select{width:100%;min-height:44px;background:var(--field);color:var(--text);border:1px solid transparent;border-radius:10px;padding:0 .75rem;margin-top:.2rem}
+input[type=text],input[type=password],select{width:100%;min-height:46px;background:var(--field);color:var(--text);border:1px solid var(--edge);border-radius:14px;padding:0 .85rem;margin-top:.25rem;box-shadow:inset 0 2px 4px #12505c1a;transition:border-color .2s,background-color .2s,box-shadow .2s}
+input[type=text]:focus,input[type=password]:focus,select:focus{border-color:var(--accent);background:#fff}
 input[aria-invalid="true"]{border-color:var(--bad);background:var(--bad-bg)}
-input[type=range]{width:100%;min-height:44px;accent-color:var(--fill)}
-.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5rem,1fr));gap:.6rem;margin-top:.6rem}
-.scores{display:grid;grid-template-columns:repeat(auto-fit,minmax(7rem,1fr));gap:.6rem;margin-top:.6rem;border-top:1px solid var(--line);padding-top:.6rem}
-#confirm,#gate{width:min(24rem,calc(100vw - 2rem))}
-#gate .row{justify-content:flex-end;margin-top:.5rem}
+input[readonly]{color:var(--muted);background:transparent;border-color:var(--line);box-shadow:none}
+/* السعي والنهائي: أهم رقمين بالمادة */
+.marks{display:grid;grid-template-columns:1fr 1fr;gap:.75rem}
+.marks label{font-size:.9375rem;font-weight:600;color:var(--text)}
+.marks small{font-size:.8125rem;font-weight:400;color:var(--muted)}
+.marks input[type=text]{height:76px;font-size:2rem;font-weight:700;text-align:center;border-radius:20px;font-variant-numeric:tabular-nums}
+.marks input::placeholder{color:#8ba4ac}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;min-height:44px;background:transparent;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:14px;border-radius:99px;background:linear-gradient(180deg,#bfd6da,#e9f4f5);box-shadow:inset 0 2px 4px #12505c40,0 1px 0 #fff}
+input[type=range]::-moz-range-track{height:14px;border-radius:99px;background:linear-gradient(180deg,#bfd6da,#e9f4f5);box-shadow:inset 0 2px 4px #12505c40,0 1px 0 #fff}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:32px;height:32px;margin-top:-9px;border-radius:50%;background:var(--gel);box-shadow:var(--gel-glow)}
+input[type=range]::-moz-range-thumb{width:32px;height:32px;border:0;border-radius:50%;background:var(--gel);box-shadow:var(--gel-glow)}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5rem,1fr));gap:.7rem;margin-top:.7rem}
+#confirm,#gate,#wipe{width:min(24rem,calc(100vw - 2rem));border-radius:28px}
+#confirm .row,#gate .row,#wipe .row{justify-content:flex-end}
+#gate .row,#wipe .row{margin-top:.5rem}
 #gate label{margin-top:.6rem}
-input[readonly]{color:var(--muted)}
 .wide{width:100%}
-.card button.soft{background:var(--field)}
-.seg.tabs button{padding:0 .25rem;font-size:.9375rem}
+.seg.tabs{border-radius:24px}
+.seg.tabs button{padding:0 .25rem;font-size:.875rem}
 .entry{flex-wrap:wrap;align-items:center}
 .entry>span{flex:1;min-width:10rem;overflow-wrap:anywhere}
 .acts{display:flex;gap:.35rem}
-#confirm .row{justify-content:flex-end}
 .head-actions{display:flex;gap:.5rem;flex-wrap:wrap;justify-content:flex-end}
 [hidden]{display:none!important}
-.avatar{width:var(--s);height:var(--s);border-radius:50%;object-fit:cover;display:inline-flex;align-items:center;justify-content:center;background:var(--fill);color:#fff;font-weight:700;font-size:calc(var(--s)*.45);line-height:1;flex:none}
-.me{display:inline-flex;align-items:center;gap:.4rem;padding-inline:.4rem .75rem}
+.avatar{width:var(--s);height:var(--s);border-radius:50%;object-fit:cover;display:inline-flex;align-items:center;justify-content:center;background:var(--gel);color:#fff;font-weight:700;font-size:calc(var(--s)*.45);line-height:1;flex:none}
+.me{display:inline-flex;align-items:center;gap:.4rem;padding-inline:.4rem .9rem}
 .me span:last-child{max-width:6rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .center{display:flex;flex-direction:column;align-items:center;gap:.6rem}
 /* الخانات بنفس الصف تتحاذى من الأسفل حتى لو العنوان طال */
-.fields label,.scores label{display:flex;flex-direction:column;justify-content:space-between}
+.fields label{display:flex;flex-direction:column;justify-content:space-between}
 /* قائمة الإعدادات: صف لكل خيار، والعنوان مقابل الخانة */
-.rows{padding-block:.25rem}
-.rows label{display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding:.65rem 0;font-size:1rem;color:var(--text)}
+.rows{padding-block:.35rem}
+.rows label{display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding:.7rem 0;font-size:.9375rem;color:var(--text)}
 .rows label+label{border-top:1px solid var(--line)}
 .rows input[type=text],.rows select{width:11.5rem;flex:none;margin:0;text-align:center}
-/* على الموبايل: العنوان فوق والخانة بعرض كامل، حتى لا ينكسر العنوان */
-@media (max-width:30rem){
-  .rows label{flex-direction:column;align-items:stretch;gap:.35rem}
-  .rows input[type=text],.rows select{width:100%}
-}
 .err{color:var(--bad);font-size:.875rem;min-height:1.3em;margin:.4rem 0 0}
-#wipe{width:min(24rem,calc(100vw - 2rem))}
-#wipe .row{justify-content:flex-end;margin-top:.5rem}
-button.primary.destroy{background:#c62828;color:#fff}
+.err:empty{min-height:0;margin:0}
+button.primary.destroy{background:linear-gradient(180deg,#c93350,#b3203d);border-color:#a51c36;box-shadow:inset 0 1.5px 1px #ffffff73,0 8px 18px -8px #a51c36a6}
 /* التنبيهات: الرمز داخل دائرة بنفس لونها */
 .alert>span:first-child:not(:last-child){flex:none;width:1.35rem;height:1.35rem;margin-top:.1rem;border:2px solid currentColor;border-radius:50%;display:grid;place-items:center;font-size:.75rem;font-weight:700;line-height:1}
-input[type=text],input[type=password],select{transition:border-color .2s,background-color .2s}
-input[type=text]:focus,input[type=password]:focus,select:focus{border-color:var(--accent)}
-.subject{box-shadow:var(--shadow)}
-.subject:active:not(:disabled){transform:scale(.99)}
+.subject:active:not(:disabled){transform:scale(.985)}
 @media (hover:hover){.subject:hover:not(:active){transform:translateY(-2px);box-shadow:var(--shadow-up);filter:none}}
-.seg button[aria-pressed="true"]{box-shadow:0 1px 3px #0003}
 /* نوافذ التأكيد تكبر من الوسط مثل تنبيهات النظام */
 #confirm,#gate,#wipe{transform:scale(.94)}
 #confirm[open],#gate[open],#wipe[open]{transform:none}
 @starting-style{#confirm[open],#gate[open],#wipe[open]{transform:scale(.94)}}
-/* على الموبايل: النافذة تصعد من الأسفل، قريبة من الإبهام */
+/* على الشاشة العريضة: المعدل والخطة بجهة، والمواد بجهة */
+@media (min-width:64rem){
+  main{max-width:78rem;padding-inline:2rem}
+  .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:1.75rem;align-items:start;margin-top:.5rem}
+  #listTitle{margin-top:.25rem}
+}
+/* على الموبايل: العنوان فوق والخانة بعرض كامل، والنافذة تصعد من الأسفل قريبة من الإبهام */
 @media (max-width:30rem){
-  #sheet{margin:auto 0 0;width:100%;max-width:100%;max-height:calc(100dvh - 1.5rem);border-radius:20px 20px 0 0;transform:translateY(100%)}
+  .rows label{flex-direction:column;align-items:stretch;gap:.35rem}
+  .rows input[type=text],.rows select{width:100%}
+  h1{font-size:1.75rem}
+  .head-actions{gap:.35rem;flex-wrap:nowrap}
+  .head-actions button{padding-inline:.85rem;font-size:.875rem;white-space:nowrap}
+  .head-actions .me{padding-inline:.35rem .8rem}
+  .stats{grid-template-columns:1fr;gap:.3rem}
+  .stats div{padding-block:.4rem}
+  .stats div{display:flex;justify-content:space-between;align-items:center;gap:.75rem}
+  #sheet{margin:auto 0 0;width:100%;max-width:100%;max-height:calc(100dvh - 1.5rem);border-radius:28px 28px 0 0;transform:translateY(100%)}
   #sheet[open]{transform:none}
   @starting-style{#sheet[open]{transform:translateY(100%)}}
   #sheet .sheet-body{padding-bottom:calc(1.5rem + env(safe-area-inset-bottom))}
 }
-@media (prefers-reduced-transparency:reduce){.sheet-head{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none}}
-@media (max-width:30rem){.stats{grid-template-columns:1fr}.stats div{display:flex;justify-content:space-between;align-items:center}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after,*::backdrop{animation:none!important;transition:none!important}}
+@media (prefers-reduced-transparency:reduce){
+  :root{--glass:#fff;--field:#fff}
+  dialog,.sheet-head{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none}
+}
 </style>
 </head>
-<body>
+<body class="intro">
 <main>
   <div class="top">
     <h1>معدّلي</h1>
@@ -179,12 +219,18 @@ input[type=text]:focus,input[type=password]:focus,select:focus{border-color:var(
   </div>
   <div class="muted" id="who" style="overflow-wrap:anywhere" hidden></div>
   <div class="muted" id="sync" role="status" style="margin-bottom:.75rem"></div>
-  <div id="overview"></div>
-  <div id="alerts"></div>
-  <div id="plan"></div>
-  <h2 id="listTitle">المواد</h2>
-  <div class="seg" id="courses" role="group" aria-label="اختيار الكورس"></div>
-  <div id="list"></div>
+  <div class="cols">
+    <div>
+      <div id="overview"></div>
+      <div id="alerts"></div>
+      <div id="plan"></div>
+    </div>
+    <div>
+      <h2 id="listTitle">المواد</h2>
+      <div class="seg" id="courses" role="group" aria-label="اختيار الكورس"></div>
+      <div id="list"></div>
+    </div>
+  </div>
 </main>
 
 <dialog id="sheet" aria-labelledby="sheetTitle">
@@ -486,11 +532,14 @@ const up = x => fmt(Math.ceil(x*100 - 1e-4)/100);   /* المطلوب يُقرّ
 const uid = () => Math.random().toString(36).slice(2,9);
 const COURSE = {1:'الكورس الأول', 2:'الكورس الثاني'};
 
-const comp = (name, weight, n=1, k=1, scores=[]) => ({id:uid(), name, weight, max:weight||10, n, k, scores});
-const subject = (name, course, extra={}) => ({id:uid(), name, teacher:'', retake:false, course, units:2, mode:'detail', direct:null,
-  comps:[comp('امتحان الميد',15), comp('السيمينار',10), comp('الكويزات',5)], final:null, second:null, expected:null, expected2:null, ...extra});
+/* السعي رقم واحد من 30. comps تبقى بس للمواد القديمة اللي انحسب سعيها من مكوّنات، وما تنمسح */
+const subject = (name, course, extra={}) => ({id:uid(), name, teacher:'', retake:false, course, units:2, mode:'direct', direct:null,
+  comps:[], final:null, second:null, expected:null, expected2:null, ...extra});
 
 const isId = v => typeof v === 'string' && /^[a-z0-9]{1,12}$/.test(v);
+/* مادة قديمة بمكوّنات ما انكتبت بيها أي درجة: ما بيها شي ينحسب، فتصير سعي مباشر فارغ */
+const emptyDetail = s => s.mode !== 'direct' && typeof s.direct !== 'number'
+  && !(Array.isArray(s.comps) && s.comps.some(c => Array.isArray(c?.scores) && c.scores.some(v => typeof v === 'number')));
 /* يقبل البيانات المخزّنة أو المستوردة فقط بالشكل المتوقع */
 function sanitize(d){
   const num = (v,lo,hi,def) => typeof v==='number' && v>=lo && v<=hi ? v : def;
@@ -506,7 +555,7 @@ function sanitize(d){
   return {profile, settings:{pass, target, basis:d.settings?.basis==='final'?'final':'first', n1:count(d.settings?.n1, 7), n2:count(d.settings?.n2, 6), closed:d.settings?.closed===true}, subjects:d.subjects.slice(0,60).map(s=>({
     id:keep(s.id), ...(isId(s.cat) ? {cat:s.cat} : {}), ...(s.ownTeacher === true ? {ownTeacher:true} : {}),
     name:text(s.name,'مادة'), teacher:text(s.teacher,''), retake:s.retake===true, course:s.course===2?2:1, units:num(s.units,0.5,20,2),
-    mode:s.mode==='direct'?'direct':'detail', direct:num(s.direct,0,30,null),
+    mode:s.mode==='direct' || emptyDetail(s) ? 'direct' : 'detail', direct:num(s.direct,0,30,null),
     final:num(s.final,0,70,null), second:num(s.second,0,70,null), expected:num(s.expected,0,70,null), expected2:num(s.expected2,0,70,null),
     comps:(Array.isArray(s.comps)?s.comps:[]).slice(0,12).map(c=>{
       const weight = num(c.weight,0,30,0), max = num(c.max,1,1000,weight||10), n = Math.round(num(c.n,1,15,1));
@@ -800,7 +849,7 @@ async function initStore(){
 function drawIcon(){
   const c = document.createElement('canvas'); c.width = c.height = 256;
   const g = c.getContext('2d');
-  g.fillStyle = '#0066cc'; g.fillRect(24,24,208,208);
+  g.fillStyle = '#00737f'; g.fillRect(24,24,208,208);
   g.fillStyle = '#fff'; g.font = 'bold 110px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.fillText('70', 128, 134);
   return c.toDataURL('image/png');
@@ -829,14 +878,13 @@ function ask(text, action='حذف'){
 }
 
 function sample(){
-  const s = (name, c, mids, sem, quiz, extra={}) => subject(name, c, {comps:[
-    comp('امتحان الميد',15, mids[0], mids[1], mids[2]), comp('السيمينار',10,1,1,[sem]), comp('الكويزات',5,2,2,quiz)].map(c=>({...c, max:100})), ...extra});
+  const s = (name, c, direct, extra={}) => subject(name, c, {direct, ...extra});
   return [
-    s('طرق البحث العلمي', 1, [2,1,[72,85]], 90, [80,70], {final:52, units:2}),
-    s('الإحصاء المتقدم', 1, [3,2,[48,55,40]], 60, [50,45], {final:21, units:3}),
-    s('اللغة الإنكليزية', 1, [1,1,[88]], 85, [90,95], {final:58, units:1}),
-    s('موضوع التخصص ١', 2, [4,2,[65,78,null,null]], 80, [70,null], {units:3}),
-    s('موضوع التخصص ٢', 2, [2,2,[40,35]], 50, [30,40], {units:3})
+    s('طرق البحث العلمي', 1, 25.5, {final:52}),
+    s('الإحصاء المتقدم', 1, 16, {final:21, units:3}),
+    s('اللغة الإنكليزية', 1, 26, {final:58, units:1}),
+    s('موضوع التخصص ١', 2, 21, {units:3}),
+    s('موضوع التخصص ٢', 2, 12.5, {units:3})
   ];
 }
 
@@ -875,14 +923,14 @@ function secondLine(x, subjects, set){
 const needText = (need) => need <= 0 ? 'مضمون' : need > FINAL_MAX ? 'غير ممكن' : `${up(need)} من 70`;
 
 function stats(s, x, set=state.settings){
-  const sa = x.sa.complete || x.sa.max===x.sa.min ? fmt(x.sa.min) : `${fmt(x.sa.min)} إلى ${fmt(x.sa.max)}`;
+  const sa = s.mode==='direct' && s.direct===null ? 'ما مكتوب' : (x.sa.complete || x.sa.max===x.sa.min ? fmt(x.sa.min) : `${fmt(x.sa.min)} إلى ${fmt(x.sa.max)}`) + ' من 30';
   let two, three;
   if (x.status==='pending'){ two=['تحتاج حتى تنجح', needText(x.needPass)]; three=[`حتى توصل ${fmt(set.target)}`, needText(x.needTarget)]; }
   else if (x.status==='second'){ two=['الدرجة الحالية', fmt(x.total)]; three=['تحتاج بالدور الثاني', needText(x.needPass)]; }
   else if (x.status==='incomplete'){ two=['الدرجة لحد الآن', fmt(x.total)]; three=['النتيجة', 'أكمل السعي']; }
   else { two=['النهائي', fmt(x.used)+' من 70']; three=['الدرجة الكلية', fmt(x.total)+' من 100']; }
   return `<dl class="stats num">
-    <div><dt>${x.sa.complete?'السعي':'السعي لحد الآن'}</dt><dd>${sa} من 30</dd></div>
+    <div><dt>${x.sa.complete || s.mode==='direct' ? 'السعي' : 'السعي لحد الآن'}</dt><dd>${sa}</dd></div>
     <div><dt>${two[0]}</dt><dd>${two[1]}</dd></div>
     <div><dt>${three[0]}</dt><dd>${three[1]}</dd></div></dl>`;
 }
@@ -949,13 +997,14 @@ function renderOverview(o){
     : a.stage === 'final' && set.closed && a.canImprove ? '<button class="plain" data-act="reopen">أريد أحسّن بعد</button>' : '';
   const courseAvg = c => { const a = overall(state.subjects.filter(s=>s.course===c), set).average; return a===null?'—':fmt(a); };
   const avg = o.average;
-  $('overview').innerHTML = `<div class="card">
-    <div class="row"><span class="muted">${label}</span>${goal}</div>
-    <div class="hero-num num">${avg===null?'—':fmt(avg)}</div>
+  $('overview').innerHTML = `<div class="card hero">
+    <div class="row"><h2 style="margin:0">${label}</h2>${goal}</div>
+    <div class="hero-num num">${avg===null?'—':fmt(avg)}<small>من 100</small></div>
     ${ruler(avg ?? 0, null, set, 0)}
     <div class="alert ${cls}" role="status"><span>${verdict}</span></div>
     ${a.stage === 'provisional' && todo.length ? `<p class="muted num">${todo.join(' · ')}</p>` : ''}${action}
-    <div class="row muted num"><span>${COURSE[1]}: ${courseAvg(1)}</span><span>${COURSE[2]}: ${courseAvg(2)}</span><span>أقصى معدل ممكن: ${fmt(imp ? imp.maxAll : o.maxAverage)}</span></div>
+    <dl class="stats num"><div><dt>${COURSE[1]}</dt><dd>${courseAvg(1)}</dd></div><div><dt>${COURSE[2]}</dt><dd>${courseAvg(2)}</dd></div>
+      <div><dt>أقصى معدل ممكن</dt><dd>${fmt(imp ? imp.maxAll : o.maxAverage)}</dd></div></dl>
     <div class="muted num">المعدل موزون بالوحدات. مجموع وحدات موادك: ${fmt(state.subjects.reduce((a,s)=>a+s.units,0))}</div>
     ${o.expected!==null ? `<div class="row" style="margin-top:.5rem"><span>معدلك حسب توقعاتك</span><strong class="num">${fmt(o.expected)}</strong></div>`:''}
   </div>${fc ? `<div class="card">
@@ -972,15 +1021,15 @@ function renderAlerts(o){
   const add = (rank, cls, icon, text) => list.push({rank,cls,icon,text});
   for (const x of o.all){
     const n = `<strong><bdi>${esc(x.s.name)}</bdi></strong>: `;
-    if (x.s.mode==='detail' && Math.abs(x.sa.weights-30) > 0.001) add(0,'warn','!', n+`مجموع نسب السعي ${fmt(x.sa.weights)} وليس 30، عدّلها.`);
+    if (x.s.mode==='detail' && Math.abs(x.sa.weights-30) > 0.001) add(0,'warn','!', n+`سعيها محسوب من تفاصيل قديمة مجموعها ${fmt(x.sa.weights)} مو 30. افتح المادة واكتب سعيك من 30.`);
     if (x.status==='failed') add(1,'bad','✕', n+`راسب (${fmt(x.total)}).`);
     else if (x.status==='second') add(1,'bad','!', n+`دور ثاني إجباري، تحتاج ${needText(x.needPass)}.`);
-    else if (x.status==='incomplete') add(1,'warn','!', n+'السعي ناقص، وهو اللي يحدد ناجح أو دور ثاني. أكمله (اكتب 0 إذا غبت).');
+    else if (x.status==='incomplete') add(1,'warn','!', n+'السعي ناقص، وهو اللي يحدد ناجح أو دور ثاني. اكتبه حتى تطلع النتيجة.');
     else if (x.status==='pending' && x.needPass > 45) add(2,'bad','!', n+`مادة خطرة، تحتاج ${needText(x.needPass)} بالنهائي حتى تنجح.`);
     else if (x.status==='pending' && x.needTarget > 50) add(3,'warn','▲', n+`حتى توصل ${fmt(set.target)} تحتاج ${needText(x.needTarget)}.`);
     else if (x.status==='passed' && x.total < set.target) add(4,'warn','▼', n+`ناجح بـ ${fmt(x.total)}، تنقص عن ${fmt(set.target)} بـ ${up(set.target-x.total)} وتسحب معدلك للأسفل.`);
-    if (x.s.mode==='detail' && x.s.comps.some(c=>c.scores.some(v=>v > c.max))) add(0,'warn','!', n+'أكو درجة أكبر من الرقم اللي يصحّح منه الأستاذ. صحّحها.');
-    if (x.s.final!==null && !x.sa.complete) add(5,'info','i', n+'أدخلت النهائي والسعي ناقص، الخانات الفارغة محسوبة صفر.');
+    if (x.s.mode==='detail' && x.s.comps.some(c=>c.scores.some(v=>v > c.max))) add(0,'warn','!', n+'بتفاصيل السعي القديمة درجة أكبر من حدها. افتح المادة واكتب سعيك من 30.');
+    if (x.s.final!==null && !x.sa.complete) add(5,'info','i', n+'أدخلت النهائي والسعي ناقص، والناقص محسوب صفر.');
   }
   const seen = new Set();
   for (const x of o.all){
@@ -1028,7 +1077,7 @@ function renderPlan(o){
   const p = o.plan, t = fmt(state.settings.target);
   if (!p || !ready || firstCourse(state.subjects, state.settings)?.lost){ $('plan').innerHTML=''; return; }
   const note = p.kind==='easy' ? `إذا نجحت بالمواد الباقية فمعدل ${t} يتحقق. هاي أقل درجة نهائي لكل مادة:`
-    : p.kind==='impossible' ? `ما تكدر توصل ${t} حتى لو جبت 70 بكل المواد الباقية، إلا إذا ضفت درجات سعي ناقصة.`
+    : p.kind==='impossible' ? `ما تكدر توصل ${t} حتى لو جبت 70 بكل المواد الباقية، إلا إذا بعدك ما كتبت سعي بعضها.`
     : `حتى يصير معدلك ${t}، هذا توزيع متوازن للمطلوب بالمواد الباقية (نفس المستوى تقريباً بكل مادة، مع مراعاة سعيك):`;
   $('plan').innerHTML = `<h2>خطة الوصول إلى ${t}</h2><div class="card"><p style="margin-top:0">${note}</p>
     ${p.rows.map(r=>`<div class="plan-row"><span><bdi>${esc(r.s.name)}</bdi></span>
@@ -1047,20 +1096,19 @@ function renderList(o){
       ${ruler(x.sa.min, gained, state.settings, x.status==='pending'?x.needPass:0)}
       ${stats(s,x)}${secondLine(x, state.subjects, state.settings)}</button>`;
   }).join('') + `<button class="primary" data-act="add" style="width:100%">إضافة مادة إلى ${COURSE[course]}</button>
-    ${rows.length?'<p class="muted">الأزرق الغامق سعيك، الفاتح درجة النهائي، والمخطّط هو الباقي حتى النجاح.</p>':''}`;
+    ${rows.length?'<p class="muted">الفيروزي سعيك، والمشمشي درجة النهائي، والمخطّط هو الباقي حتى النجاح.</p>':''}`;
 }
 
 function render(){
   const o = overall(state.subjects, state.settings);
   renderOverview(o); renderAlerts(o); renderPlan(o); renderList(o); showSync();
+  if (ready && o.all.length) setTimeout(() => document.body.classList.remove('intro'), 1100);
 }
 
 /* ---------- نافذة المادة ---------- */
 const current = () => state.subjects.find(s=>s.id===editing);
 const field = (label, path, value, opts='') => `<label>${label}<input type="text" data-path="${path}" value="${esc(value ?? '')}" ${opts}></label>`;
 const numField = (label, path, value, lo, hi, extra='') => field(label, path, value, `inputmode="decimal" data-lo="${lo}" data-hi="${hi}" autocomplete="off" ${extra}`);
-const kName = (k,n) => n===1 ? 'درجة الامتحان' : k===n ? 'معدل الكل' : k===1 ? 'أعلى درجة بس' : `أعلى ${k} (تنهمل ${n-k})`;
-const describe = c => `${c.n===1 ? 'امتحان واحد من ' + fmt(c.max) : `عدد الامتحانات ${c.n}، كل واحد من ${fmt(c.max)}، ${c.k===c.n ? 'تنحسب كلها' : c.k===1 ? 'تنحسب أعلى درجة' : `تنحسب أعلى ${c.k} وتنهمل ${c.n-c.k}`}`}، والنتيجة تنحسب من ${fmt(c.weight)} بالسعي.`;
 const options = (list, sel) => list.map(([v,t])=>`<option value="${v}" ${v===sel?'selected':''}>${t}</option>`).join('');
 
 function openSubject(id){
@@ -1071,83 +1119,60 @@ function openSubject(id){
 
 function drawSheet(){
   const s = current();
-  $('sheetTitle').textContent = 'تفاصيل المادة';
+  $('sheetTitle').textContent = s.name;
   const linked = !!s.cat && catalog.some(e => e.id === s.cat);
-  const comps = s.comps.map((c,i)=>`<div class="card">
-    <div class="fields" style="margin-top:0">
-      ${field('اسم المكوّن', `comps.${i}.name`, c.name)}
-      ${numField('ينحسب بالسعي من', `comps.${i}.weight`, c.weight, 0, 30)}
-      ${numField('الأستاذ يصحّح كل امتحان من', `comps.${i}.max`, c.max, 1, 1000)}
-      <label>عدد الامتحانات<select data-n="${i}">${options(Array.from({length:15},(_,j)=>[j+1,j+1]), c.n)}</select></label>
-      <label>طريقة الحساب<select data-k="${i}" ${c.n===1?'disabled':''}>${options(Array.from({length:c.n},(_,j)=>[j+1,kName(j+1,c.n)]), c.k)}</select></label>
-    </div>
-    <div class="scores">${Array.from({length:c.n},(_,j)=>numField(`<span data-lbl="${i}.${j}">${c.n===1?'درجتك':'امتحان '+(j+1)} (من ${fmt(c.max)})</span>`, `comps.${i}.scores.${j}`, c.scores[j], 0, c.max)).join('')}</div>
-    <p class="muted num" data-about="${i}" style="margin:.6rem 0 0"></p>
-    <div class="row" style="margin-top:.25rem"><strong class="num" data-comp="${i}"></strong><button class="plain danger" data-remove="${i}">حذف المكوّن</button></div>
-  </div>`).join('');
-
+  const sa = s.mode==='direct' ? s.direct : oldSaai(s) && clean(saai(s).min);
   $('sheetBody').innerHTML = `
     <div class="card">
+      <div class="marks">
+        ${numField('السعي <small>من 30</small>','direct',sa===null ? null : fmt(sa),0,30,'placeholder="—"')}
+        ${numField('النهائي <small>من 70</small>','final',s.final,0,70,'placeholder="—"')}
+      </div>
+      <p class="muted" style="margin:.7rem 0 0">اترك النهائي فارغ إذا بعدك ما امتحنت.</p>
+      <div class="row muted num" id="oldSaai" style="margin-top:.4rem"><span></span><button class="plain" data-act="oldSaai">رجّعه</button></div>
+    </div>
+    <div class="err" id="err" role="alert"></div>
+    <div class="card" id="result" aria-live="polite"></div>
+    <div class="card" id="moreBox">
+      <div id="secondBox">${numField('<span id="secondLbl">درجة الدور الثاني من 70</span>','second',s.second,0,70)}<p class="muted" style="margin:.35rem 0 0">تحل محل النهائي الأول حتى لو أقل، والأولى تبقى محفوظة.</p></div>
+      <div id="whatIf">
+        <label for="slider">جرّب: لو جبت بالنهائي <strong class="num" id="expVal"></strong></label>
+        <input type="range" id="slider" min="0" max="70" step="1" value="${s.expected ?? Math.min(70, Math.ceil(evaluate(s,state.settings).needPass))}">
+        <div class="row"><span id="expResult" class="num"></span><button class="plain" data-act="clearExp">مسح التوقّع</button></div>
+      </div>
+    </div>
+    <h2>معلومات المادة</h2>
+    <div class="card">
       ${field('اسم المادة','name',s.name, linked || restricted() ? 'readonly' : 'maxlength="80"')}
-      <div style="margin-top:.6rem">${field('اسم الأستاذ','teacher',s.teacher,'maxlength="80"')}</div>
+      <div style="margin-top:.7rem">${field('اسم الأستاذ','teacher',s.teacher,'maxlength="80"')}</div>
       <div class="fields">
         ${numField('عدد الوحدات','units',s.units,0.5,20, linked ? 'readonly' : '')}
         <label>الكورس<select data-course-select ${linked?'disabled':''}>${options([[1,COURSE[1]],[2,COURSE[2]]], s.course)}</select></label>
       </div>
       ${linked ? `<p class="muted" style="margin:.6rem 0 0">${isAdmin ? 'الاسم والوحدات والكورس تعدّلها من لوحة الآدمن ← المواد، وتتحدث عند الكل.' : 'الاسم والوحدات والكورس من قائمة مدير الموقع.'}</p>` : ''}
     </div>
-    <h2>السعي</h2>
-    <div class="seg" role="group" aria-label="طريقة إدخال السعي">
-      <button data-mode="detail" aria-pressed="${s.mode==='detail'}">بالتفصيل</button>
-      <button data-mode="direct" aria-pressed="${s.mode==='direct'}">السعي مباشرة</button>
-    </div>
-    ${s.mode==='direct'
-      ? `<div class="card">${numField('سعيك من 30','direct',s.direct,0,30)}</div>`
-      : `<p class="muted">اضبط كل مكوّن على طريقة أستاذ المادة. اكتب درجتك مثل ما انطاك ياها، والبرنامج يحوّلها. إذا ما عنده كويز أو سيمينار، احذف المكوّن.</p>` + comps + `<p class="num" id="saaiTotal" style="font-weight:700"></p><button data-act="addComp" style="width:100%">إضافة مكوّن (تقرير، حضور…)</button><p class="muted">الخانة الفارغة تعني امتحان ما صار بعد. إذا غبت اكتب 0.</p>`}
-    <h2>الامتحان النهائي</h2>
-    <div class="card">
-      ${numField('درجة النهائي من 70 (اتركها فارغة إذا ما امتحنت)','final',s.final,0,70)}
-      <div id="secondBox" style="margin-top:.6rem">${numField('<span id="secondLbl">درجة الدور الثاني من 70</span>','second',s.second,0,70)}<p class="muted" style="margin:.35rem 0 0">تحل محل النهائي الأول حتى لو أقل، والأولى تبقى محفوظة.</p></div>
-      <div id="whatIf" style="margin-top:.6rem">
-        <label for="slider">جرّب: لو جبت بالنهائي <strong class="num" id="expVal"></strong></label>
-        <input type="range" id="slider" min="0" max="70" step="1" value="${s.expected ?? Math.min(70, Math.ceil(evaluate(s,state.settings).needPass))}">
-        <div class="row"><span id="expResult" class="num"></span><button class="plain" data-act="clearExp">مسح التوقّع</button></div>
-      </div>
-    </div>
-    <div class="err" id="err" role="alert"></div>
-    <div class="card" id="result" aria-live="polite"></div>
-    <button class="danger" data-act="delete" style="width:100%">حذف المادة</button>`;
+    <button class="danger wide" data-act="delete">حذف المادة</button>`;
   updateSheet();
 }
+/* السعي المحسوب من تفاصيل قديمة (ميد وسيمينار...)، أو null إذا المادة ما بيها */
+const oldSaai = s => s.comps.some(c=>c.scores.some(has)) ? saai({...s, mode:'detail'}) : null;
 
 /* يحدّث الأرقام فقط، حتى لا يضيع مؤشر الكتابة */
 function updateSheet(){
   const s = current(), x = {s, ...evaluate(s, state.settings)};
   $('result').innerHTML = `<div class="row"><h3>النتيجة</h3>${chip(x)}</div>
     ${ruler(x.sa.min, x.used, state.settings, x.status==='pending'?x.needPass:0)}${stats(s,x)}${secondLine(x, state.subjects, state.settings)}`;
-  const total = document.querySelector('#saaiTotal');
-  if (total){
-    const w = clean(x.sa.weights), off = Math.abs(w-30) > 0.001;
-    total.textContent = off ? `! مجموع مكوّنات السعي ${fmt(w)}، والمفروض 30.` : '✓ مجموع مكوّنات السعي 30.';
-    total.style.color = off ? 'var(--warn)' : 'var(--ok)';
+  const old = oldSaai(s), detail = s.mode==='detail';
+  $('oldSaai').hidden = !old || (!detail && s.direct !== null && fmt(s.direct) === fmt(old.min));
+  if (old){
+    $('oldSaai').firstElementChild.textContent = detail
+      ? `محسوب من تفاصيلك السابقة${old.complete ? '' : '، وبعضها ناقص'}. إذا كتبت رقم ياخذ مكانه.` : `سعيك من التفاصيل السابقة كان ${fmt(old.min)}.`;
+    $('oldSaai').lastElementChild.hidden = detail;
   }
-  s.comps.forEach((c,i)=>{
-    const el = document.querySelector(`[data-comp="${i}"]`); if (!el) return;
-    const p = component(c);
-    document.querySelector(`[data-about="${i}"]`).textContent = describe(c);
-    const max = document.querySelector(`[data-path="comps.${i}.max"]`);
-    if (max !== document.activeElement){ max.value = c.max; max.setAttribute('aria-invalid', false); }
-    for (let j=0; j<c.n; j++){
-      const input = document.querySelector(`[data-path="comps.${i}.scores.${j}"]`);
-      input.dataset.hi = c.max;
-      input.setAttribute('aria-invalid', c.scores[j] > c.max);
-      document.querySelector(`[data-lbl="${i}.${j}"]`).textContent = `${c.n===1?'درجتك':'امتحان '+(j+1)} (من ${fmt(c.max)})`;
-    }
-    el.textContent = p.complete ? `يساوي ${fmt(p.min)} من ${fmt(c.weight)}` : `لحد الآن ${fmt(p.min)} من ${fmt(c.weight)}، أقصى ممكن ${fmt(p.max)}`;
-  });
   $('secondLbl').textContent = x.mandatory ? 'درجة الدور الثاني (إجباري) من 70' : 'درجة التحسين بالدور الثاني من 70';
   $('secondBox').hidden = !(x.status==='second' || s.second!==null || (s.final!==null && improvement(state.subjects, state.settings)));
   $('whatIf').hidden = s.final!==null;
+  $('moreBox').hidden = $('secondBox').hidden && $('whatIf').hidden;
   $('expVal').textContent = s.expected===null ? '' : `${s.expected} من 70`;
   if (s.expected===null) $('expResult').textContent = 'حرّك المؤشر';
   else { const t = clean(x.sa.min + s.expected); $('expResult').textContent = `الكلي ${fmt(t)}: ${t>=state.settings.pass?'ناجح':'دور ثاني'}`; }
@@ -1172,10 +1197,11 @@ function onSheetInput(e){
       $('err').textContent = 'اسم المادة ما يصير فارغ. الاسم السابق باقي.'; return;
     }
     el.setAttribute('aria-invalid', false); $('err').textContent = ''; obj[last] = el.value;
+    if (path === 'name') $('sheetTitle').textContent = el.value;
   }
   else {
     const v = parseNum(el.value), lo = +el.dataset.lo, hi = +el.dataset.hi;
-    const required = last==='weight' || last==='max' || last==='units';
+    const required = last==='units';
     const bad = Number.isNaN(v) || (v!==null && (v<lo || v>hi)) || (v===null && required);
     el.setAttribute('aria-invalid', bad);
     $('err').textContent = '';
@@ -1183,8 +1209,7 @@ function onSheetInput(e){
       el.closest('.card').appendChild($('err'));
       $('err').textContent = `اكتب رقم بين ${fmt(lo)} و ${fmt(hi)}. القيمة السابقة باقية.`; return;
     }
-    /* إذا ما دخلت درجات بعد، خلي "من كم يصحح" تتبع نسبة المكوّن */
-    if (last==='weight' && v>=1 && obj.max===obj.weight && obj.scores.every(x=>x===null || x===undefined)) obj.max = v;
+    if (path === 'direct') s.mode = 'direct';
     obj[last] = v;
   }
   save(); updateSheet();
@@ -1349,9 +1374,7 @@ async function sendIdea(button){
   button.disabled = false; note('sugMsg', result, good);
 }
 function createSubject(extra){
-  const last = state.subjects[state.subjects.length-1];
   const s = subject('مادة جديدة', course);
-  if (last) s.comps = last.comps.map(c=>({...c, id:uid(), scores:[]}));
   Object.assign(s, extra);
   state.subjects.push(s); save(); render(); openSubject(s.id);
   if (!extra){ const name = document.querySelector('[data-path="name"]'); name.focus(); name.select(); }
@@ -1689,11 +1712,7 @@ document.addEventListener('click', async e=>{
   else if (d.open) openSubject(d.open);
   else if (d.act==='add') addSubject();
   else if (d.act==='sample'){ state.subjects = sample(); save(); render(); }
-  else if (d.mode){ s.mode = d.mode; save(); drawSheet(); }
-  else if (d.remove !== undefined){
-    if (await ask(`تحذف "${s.comps[d.remove].name}" ودرجاته؟`)){ s.comps.splice(+d.remove,1); save(); drawSheet(); }
-  }
-  else if (d.act==='addComp'){ s.comps.push(comp('مكوّن جديد',0)); save(); drawSheet(); }
+  else if (d.act==='oldSaai'){ s.mode = 'detail'; save(); drawSheet(); }
   else if (d.act==='clearExp'){ s.expected = null; save(); updateSheet(); }
   else if (d.act==='delete'){
     if (await ask(`تحذف مادة "${s.name}" نهائياً؟`)){ state.subjects = state.subjects.filter(x=>x.id!==s.id); save(); $('sheet').close(); }
@@ -1734,16 +1753,7 @@ $('sheetBody').addEventListener('change', async e=>{
   if (el.dataset.basis !== undefined){ state.settings.basis = el.value; save(); return; }
   if (!editing) return;
   const s = current();
-  if (el.dataset.n !== undefined){
-    const c = s.comps[el.dataset.n], n = +el.value;
-    const lost = c.scores.slice(n).some(v=>v!==null && v!==undefined);
-    if (lost && !await ask('تقليل العدد يمسح درجات الامتحانات الزائدة.', 'تقليل')){ el.value = c.n; return; }
-    const wasAll = c.k === c.n && c.n > 1;
-    c.n = n; c.k = wasAll ? n : Math.min(c.k, n);
-    c.scores = Array.from({length:n},(_,i)=>c.scores[i] ?? null);
-  }
-  else if (el.dataset.k !== undefined) s.comps[el.dataset.k].k = +el.value;
-  else if (el.dataset.courseSelect !== undefined){ s.course = +el.value; course = s.course; }
+  if (el.dataset.courseSelect !== undefined){ s.course = +el.value; course = s.course; }
   else return;
   save(); drawSheet();
 });
