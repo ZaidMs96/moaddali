@@ -1,0 +1,51 @@
+{
+ "id": "/moaddali/",
+ "name": "معدّلي",
+ "short_name": "معدّلي",
+ "description": "احسب معدلك واعرف شكد تحتاج بكل مادة.",
+ "lang": "ar",
+ "dir": "rtl",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#211f29",
+ "theme_color": "#211f29",
+ "categories": [
+  "education"
+ ],
+ "prefer_related_applications": false,
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "icon-maskable-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ],
+ "screenshots": [
+  {
+   "src": "shot-phone.jpg",
+   "sizes": "780x1560",
+   "type": "image/jpeg",
+   "form_factor": "narrow",
+   "label": "المعدل والمواد على التليفون"
+  },
+  {
+   "src": "shot-wide.jpg",
+   "sizes": "1360x850",
+   "type": "image/jpeg",
+   "form_factor": "wide",
+   "label": "المعدل والمواد على الحاسبة"
+  }
+ ]
+}

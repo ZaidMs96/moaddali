@@ -2,13 +2,16 @@
 <html lang="ar" dir="rtl" data-theme="dark">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-G3iCZEXSQuQGJXRHZwiGNHi8n2gnhNjwZHnpFdUsu6M=' 'sha256-4Lj+G5PoDUmSjoZdb2g++gFCCJ1eYGZGS0nfC83CsjM=' 'sha256-kskoQL1n50rw4PZkVuIxWl4hIVzLXUEBQSHJW69M2Rc=' https://www.gstatic.com https://apis.google.com; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://*.googleusercontent.com; connect-src https://*.googleapis.com; frame-src https://moaddali-2c8fc.firebaseapp.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-G3iCZEXSQuQGJXRHZwiGNHi8n2gnhNjwZHnpFdUsu6M=' 'sha256-4Lj+G5PoDUmSjoZdb2g++gFCCJ1eYGZGS0nfC83CsjM=' 'sha256-cfenp5T4yP4OdppfR54hsAMuaa37uaBimvT0w9KbpEU=' https://www.gstatic.com https://apis.google.com; style-src 'unsafe-inline'; font-src 'self'; manifest-src 'self'; img-src 'self' data: https://*.googleusercontent.com; connect-src https://*.googleapis.com; frame-src https://moaddali-2c8fc.firebaseapp.com; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark light">
-<meta name="theme-color" content="#08222c">
+<meta name="theme-color" content="#211f29">
 <link rel="preload" href="alexandria.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22 viewBox%3D%220 0 64 64%22%3E%3Cdefs%3E%3ClinearGradient id%3D%22a%22 x1%3D%220%22 y1%3D%221%22 x2%3D%221%22 y2%3D%220%22%3E%3Cstop stop-color%3D%22%23ff0080%22%2F%3E%3Cstop offset%3D%22.7%22 stop-color%3D%22%23ff8c00%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect width%3D%2264%22 height%3D%2264%22 rx%3D%2218%22 fill%3D%22%2326242e%22%2F%3E%3Ccircle cx%3D%2232%22 cy%3D%2232%22 r%3D%2218%22 fill%3D%22url(%23a)%22%2F%3E%3C%2Fsvg%3E">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="معدّلي">
 <title>معدّلي</title>
 <meta name="claude:search" content="A grade calculator in Arabic for a two-course academic year. You enter coursework and final exam marks per subject and see the weighted average, the marks still needed to pass and to reach the required average, and warnings. Also a GPA planner or marks tracker.">
 <style>
@@ -170,7 +173,7 @@ input[type=range]::-moz-range-track{height:14px;border-radius:99px;background:va
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:32px;height:32px;margin-top:-9px;border-radius:50%;background:var(--orb);box-shadow:0 3px 10px #0000004d,inset 0 0 0 3px #ffffffd9}
 input[type=range]::-moz-range-thumb{width:32px;height:32px;border:0;border-radius:50%;background:var(--orb);box-shadow:0 3px 10px #0000004d,inset 0 0 0 3px #ffffffd9}
 .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5rem,1fr));gap:.7rem;margin-top:.7rem}
-#confirm,#gate,#reset,#wipe,#login,#leave{width:min(24rem,calc(100vw - 2rem));border-radius:28px}
+#confirm,#gate,#reset,#wipe,#login,#install,#leave{width:min(24rem,calc(100vw - 2rem));border-radius:28px}
 #confirm .row,#gate .row,#reset .row,#wipe .row{justify-content:flex-end}
 #gate .row,#reset .row,#wipe .row{margin-top:.5rem}
 #gate label,#reset label{margin-top:.6rem}
@@ -234,9 +237,9 @@ button.primary.destroy::before{content:none}
 .subject:active:not(:disabled){transform:scale(.985)}
 @media (hover:hover) and (pointer:fine){.subject:hover:not(:active):not(:disabled){transform:translateY(-3px)} .subject:hover::after{opacity:1}}
 /* نوافذ التأكيد تكبر من الوسط مثل تنبيهات النظام */
-#confirm,#gate,#reset,#wipe,#login,#leave{transform:scale(.94)}
-#confirm[open],#gate[open],#reset[open],#wipe[open],#login[open],#leave[open]{transform:none}
-@starting-style{#confirm[open],#gate[open],#reset[open],#wipe[open],#login[open],#leave[open]{transform:scale(.94)}}
+#confirm,#gate,#reset,#wipe,#login,#install,#leave{transform:scale(.94)}
+#confirm[open],#gate[open],#reset[open],#wipe[open],#login[open],#install[open],#leave[open]{transform:none}
+@starting-style{#confirm[open],#gate[open],#reset[open],#wipe[open],#login[open],#install[open],#leave[open]{transform:scale(.94)}}
 /* زر الإغلاق بكل نافذة */
 button.x{width:44px;min-height:44px;padding:0;display:grid;place-items:center;border-radius:50%;flex:none}
 button.x::before{border-radius:50%;inset:3px}
@@ -244,8 +247,8 @@ button.x::before{border-radius:50%;inset:3px}
 /* الإكس بجهة والحفظ بالجهة الثانية، حتى ما تنضغط وحدة بدل الثانية */
 .sheet-head h3{flex:1}
 .sheet-body>.x{position:absolute;top:.7rem;inset-inline-end:.7rem}
-#confirmText,#gateTitle,#resetTitle,#wipeTitle,#leaveTitle{padding-inline-end:3rem}
-#confirm .sheet-body,#gate .sheet-body,#reset .sheet-body,#wipe .sheet-body,#leave .sheet-body{padding-top:1.25rem}
+#confirmText,#installTitle,#gateTitle,#resetTitle,#wipeTitle,#leaveTitle{padding-inline-end:3rem}
+#confirm .sheet-body,#install .sheet-body,#gate .sheet-body,#reset .sheet-body,#wipe .sheet-body,#leave .sheet-body{padding-top:1.25rem}
 #leave .wide{margin-top:.55rem}
 /* نافذة الدخول */
 #login .sheet-body{text-align:center;padding:2rem 1.25rem 1.1rem}
@@ -290,6 +293,14 @@ button.google{--key:#fff;--key-in:linear-gradient(#fff,#f3f3f3);color:#1f1f1f;di
 .ldcard{padding-block:2rem 1.6rem;overflow:hidden}
 .ldcard .ld{margin-bottom:.5rem}
 /* على الشاشة العريضة: المعدل والخطة بجهة، والمواد بجهة */
+/* بطاقة تنزيل التطبيق */
+.app-card{display:flex;align-items:center;gap:.9rem;margin-top:1.75rem}
+.app-card img{width:56px;height:56px;border-radius:14px;flex:none}
+.app-card .grow{flex:1;min-width:0}
+.app-card p{margin:0}
+.app-card .x{position:static;flex:none}
+#installSteps{margin:.75rem 0 0;padding-inline-start:1.4rem;display:grid;gap:.55rem}
+@media (max-width:30rem){.app-card{flex-wrap:wrap}.app-card .grow{flex-basis:9rem}.app-card .primary{order:1;flex:1 0 100%}}
 @media (min-width:64rem){
   main{max-width:78rem;padding-inline:2rem}
   .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:1.75rem;align-items:start;margin-top:.5rem}
@@ -323,7 +334,7 @@ button.google{--key:#fff;--key-in:linear-gradient(#fff,#f3f3f3);color:#1f1f1f;di
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition-property:opacity,color,background-color!important}
   dialog,dialog::backdrop{transition-property:opacity,background-color,overlay,display!important;transition-behavior:allow-discrete!important}
-  dialog,#sheet,#confirm,#gate,#reset,#wipe,#login,#leave,button:active:not(:disabled),.subject:hover:not(:active):not(:disabled),button:hover:not(:disabled):not(:active){transform:none!important}
+  dialog,#sheet,#confirm,#gate,#reset,#wipe,#login,#install,#leave,button:active:not(:disabled),.subject:hover:not(:active):not(:disabled),button:hover:not(:disabled):not(:active){transform:none!important}
   button.primary::after{display:none}
   #load{animation:ld-bail .4s 14s forwards!important}
 }
@@ -366,7 +377,22 @@ setTheme(savedTheme());
       <div id="list"></div>
     </div>
   </div>
+  <div class="card app-card" id="appCard" hidden>
+    <img src="icon-192.png" alt="" width="56" height="56" loading="lazy">
+    <div class="grow"><h3>نزّل معدّلي كتطبيق</h3><p class="muted">أيقونة على جهازك، وينفتح بنافذة وحده.</p></div>
+    <button class="primary" data-act="install">نزّل التطبيق</button>
+    <button type="button" class="x" data-act="noInstall" aria-label="لا تعرضها مرة ثانية"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+  </div>
 </main>
+
+<dialog id="install" aria-labelledby="installTitle">
+  <div class="sheet-body">
+    <h3 id="installTitle">نزّل معدّلي كتطبيق</h3>
+    <ol id="installSteps"></ol>
+    <p class="muted" id="installNote" style="margin-bottom:0"></p>
+    <button type="button" class="x" data-close aria-label="إغلاق"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+  </div>
+</dialog>
 
 <dialog id="sheet" aria-labelledby="sheetTitle">
   <div class="sheet-head">
@@ -1073,6 +1099,40 @@ function drawIcon(){
   g.fillText('70', 128, 134);
   return c.toDataURL('image/png');
 }
+/* ---------- التنزيل كتطبيق ----------
+   كروم وأخواته ينطون نافذة تنزيل جاهزة. الباقي (آيفون، سفاري، فايرفوكس) ما بيهم، فنشرح الخطوات */
+const HIDE_APP = 'muaddali-app-card';
+let installer = null, installed = false;
+const isApp = () => ['standalone','minimal-ui','window-controls-overlay'].some(m => matchMedia(`(display-mode:${m})`).matches) || navigator.standalone === true;
+const canInstall = () => !hosted && location.protocol.startsWith('http') && !installed && !isApp();
+const onApple = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+function drawAppCard(){
+  let hidden = false; try { hidden = !!localStorage.getItem(HIDE_APP); } catch(e){}
+  $('appCard').hidden = hidden || !canInstall() || !(installer || onApple());
+}
+function installSteps(){
+  const ua = navigator.userAgent, login = 'التطبيق بالآيفون يبدأ من جديد، فسجّل دخولك بيه حتى تطلع درجاتك.';
+  if (onApple()) return [['اضغط زر المشاركة (مربع وبيه سهم لفوق).','انزل واختار «إضافة إلى الشاشة الرئيسية».','اضغط «إضافة».'], login + ' إذا ما لگيت الخيار، افتح الموقع بـ Safari.'];
+  if (/Android/.test(ua)) return [['افتح قائمة المتصفح (ثلاث نقاط).','اختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».','اضغط «تثبيت».'], 'إذا فاتح الرابط من داخل تطبيق مثل تلگرام أو إنستغرام، افتحه أولاً بـ Chrome.'];
+  if (/Macintosh/.test(ua) && !/Chrome|Firefox/.test(ua)) return [['من قائمة Safari فوق اختار File (ملف).','اختار Add to Dock (إضافة إلى Dock).'], ''];
+  if (/Firefox/.test(ua)) return [['افتح الموقع بـ Chrome أو Edge أو Brave.','اضغط «نزّل التطبيق» من هناك.'], 'فايرفوكس ما ينزّل المواقع كتطبيقات.'];
+  return [['دوّر على علامة التنزيل بنهاية شريط العنوان، أو افتح قائمة المتصفح.','اختار «تثبيت معدّلي».'], 'إذا ما لگيت الخيار، يمكن التطبيق منزّل من قبل.'];
+}
+async function installApp(){
+  const p = installer;
+  if (!p){
+    const [steps, more] = installSteps();
+    $('installSteps').innerHTML = steps.map(t => `<li>${t}</li>`).join('');
+    $('installNote').textContent = more; $('installNote').hidden = !more;
+    return $('install').showModal();
+  }
+  installer = null;   /* المتصفح يسمح بيها مرة وحدة، وينطينا وحدة جديدة إذا رفض */
+  try { await p.prompt(); await p.userChoice; } catch(e){}
+  drawAppCard();
+}
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installer = e; drawAppCard(); });
+window.addEventListener('appinstalled', () => { installed = true; installer = null; drawAppCard(); if ($('install').open) $('install').close(); document.querySelector('#sheetBody [data-act=install]')?.remove(); });
+drawAppCard();
 async function initExtras(){
   if (!hosted) return;
   claude.use('downloads').then(d=>downloads=d, ()=>{});
@@ -2077,6 +2137,7 @@ function openSettings(){
         <input type="file" id="file" accept=".json,application/json" hidden>
       </div>
       <p class="muted" style="margin-bottom:0">الملف مو مشفّر وبيه درجاتك، فاحفظه بمكان أمين.</p></div>
+    ${canInstall() ? '<button class="wide" data-act="install" style="margin-bottom:.5rem">نزّل معدّلي كتطبيق</button>' : ''}
     <button class="plain wide" data-act="privacy">سياسة الخصوصية</button>`;
   if (!$('sheet').open) $('sheet').showModal();
 }
@@ -2165,6 +2226,8 @@ document.addEventListener('click', async e=>{
   else if (b.id==='gateCancel') $('gate').close();
   else if (b.id==='gateForgot') sendReset(b);
   else if (d.act==='admin') openGate();
+  else if (d.act==='install') installApp();
+  else if (d.act==='noInstall'){ try { localStorage.setItem(HIDE_APP, '1'); } catch(e){} $('appCard').hidden = true; }
   else if (d.act==='privacy') openPrivacy();
   else if (d.act==='erase') openErase();
   else if (d.act==='eraseNow') eraseAccount(b);
