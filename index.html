@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl" data-theme="dark">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-G3iCZEXSQuQGJXRHZwiGNHi8n2gnhNjwZHnpFdUsu6M=' 'sha256-4Lj+G5PoDUmSjoZdb2g++gFCCJ1eYGZGS0nfC83CsjM=' 'sha256-cNWNNqbafYt7NYrkQgW+QcaJ8RXfzmNQkQidZxHF6j0=' https://www.gstatic.com https://apis.google.com; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://*.googleusercontent.com; connect-src https://*.googleapis.com; frame-src https://moaddali-2c8fc.firebaseapp.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-G3iCZEXSQuQGJXRHZwiGNHi8n2gnhNjwZHnpFdUsu6M=' 'sha256-4Lj+G5PoDUmSjoZdb2g++gFCCJ1eYGZGS0nfC83CsjM=' 'sha256-kskoQL1n50rw4PZkVuIxWl4hIVzLXUEBQSHJW69M2Rc=' https://www.gstatic.com https://apis.google.com; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://*.googleusercontent.com; connect-src https://*.googleapis.com; frame-src https://moaddali-2c8fc.firebaseapp.com; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#08222c">
@@ -154,8 +154,8 @@ html:has(dialog[open]){overflow:hidden}
 .sheet-head button{flex:none}
 .sheet-body{padding:1rem}
 label{display:block;font-size:.875rem;color:var(--muted);min-width:0}
-input[type=text],input[type=password],select{width:100%;min-height:46px;background:var(--field);color:var(--text);border:1px solid var(--edge);border-radius:14px;padding:0 .85rem;margin-top:.25rem;transition:border-color .2s,background-color .2s,box-shadow .2s}
-input[type=text]:focus,input[type=password]:focus,select:focus{border-color:var(--accent)}
+input[type=text],input[type=password],input[type=email],select{width:100%;min-height:46px;background:var(--field);color:var(--text);border:1px solid var(--edge);border-radius:14px;padding:0 .85rem;margin-top:.25rem;transition:border-color .2s,background-color .2s,box-shadow .2s}
+input[type=text]:focus,input[type=password]:focus,input[type=email]:focus,select:focus{border-color:var(--accent)}
 input[aria-invalid="true"]{border-color:var(--bad);background:var(--bad-bg)}
 input[readonly]{color:var(--muted);background:transparent;border-color:var(--line);box-shadow:none}
 /* السعي والنهائي: أهم رقمين بالمادة */
@@ -170,10 +170,10 @@ input[type=range]::-moz-range-track{height:14px;border-radius:99px;background:va
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:32px;height:32px;margin-top:-9px;border-radius:50%;background:var(--orb);box-shadow:0 3px 10px #0000004d,inset 0 0 0 3px #ffffffd9}
 input[type=range]::-moz-range-thumb{width:32px;height:32px;border:0;border-radius:50%;background:var(--orb);box-shadow:0 3px 10px #0000004d,inset 0 0 0 3px #ffffffd9}
 .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5rem,1fr));gap:.7rem;margin-top:.7rem}
-#confirm,#gate,#wipe,#login,#leave{width:min(24rem,calc(100vw - 2rem));border-radius:28px}
-#confirm .row,#gate .row,#wipe .row{justify-content:flex-end}
-#gate .row,#wipe .row{margin-top:.5rem}
-#gate label{margin-top:.6rem}
+#confirm,#gate,#reset,#wipe,#login,#leave{width:min(24rem,calc(100vw - 2rem));border-radius:28px}
+#confirm .row,#gate .row,#reset .row,#wipe .row{justify-content:flex-end}
+#gate .row,#reset .row,#wipe .row{margin-top:.5rem}
+#gate label,#reset label{margin-top:.6rem}
 .wide{width:100%}
 .seg.tabs{border-radius:24px}
 .seg.tabs button{padding:0 .25rem;font-size:.875rem}
@@ -234,9 +234,9 @@ button.primary.destroy::before{content:none}
 .subject:active:not(:disabled){transform:scale(.985)}
 @media (hover:hover) and (pointer:fine){.subject:hover:not(:active):not(:disabled){transform:translateY(-3px)} .subject:hover::after{opacity:1}}
 /* نوافذ التأكيد تكبر من الوسط مثل تنبيهات النظام */
-#confirm,#gate,#wipe,#login,#leave{transform:scale(.94)}
-#confirm[open],#gate[open],#wipe[open],#login[open],#leave[open]{transform:none}
-@starting-style{#confirm[open],#gate[open],#wipe[open],#login[open],#leave[open]{transform:scale(.94)}}
+#confirm,#gate,#reset,#wipe,#login,#leave{transform:scale(.94)}
+#confirm[open],#gate[open],#reset[open],#wipe[open],#login[open],#leave[open]{transform:none}
+@starting-style{#confirm[open],#gate[open],#reset[open],#wipe[open],#login[open],#leave[open]{transform:scale(.94)}}
 /* زر الإغلاق بكل نافذة */
 button.x{width:44px;min-height:44px;padding:0;display:grid;place-items:center;border-radius:50%;flex:none}
 button.x::before{border-radius:50%;inset:3px}
@@ -244,8 +244,8 @@ button.x::before{border-radius:50%;inset:3px}
 /* الإكس بجهة والحفظ بالجهة الثانية، حتى ما تنضغط وحدة بدل الثانية */
 .sheet-head h3{flex:1}
 .sheet-body>.x{position:absolute;top:.7rem;inset-inline-end:.7rem}
-#confirmText,#gateTitle,#wipeTitle,#leaveTitle{padding-inline-end:3rem}
-#confirm .sheet-body,#gate .sheet-body,#wipe .sheet-body,#leave .sheet-body{padding-top:1.25rem}
+#confirmText,#gateTitle,#resetTitle,#wipeTitle,#leaveTitle{padding-inline-end:3rem}
+#confirm .sheet-body,#gate .sheet-body,#reset .sheet-body,#wipe .sheet-body,#leave .sheet-body{padding-top:1.25rem}
 #leave .wide{margin-top:.55rem}
 /* نافذة الدخول */
 #login .sheet-body{text-align:center;padding:2rem 1.25rem 1.1rem}
@@ -323,7 +323,7 @@ button.google{--key:#fff;--key-in:linear-gradient(#fff,#f3f3f3);color:#1f1f1f;di
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition-property:opacity,color,background-color!important}
   dialog,dialog::backdrop{transition-property:opacity,background-color,overlay,display!important;transition-behavior:allow-discrete!important}
-  dialog,#sheet,#confirm,#gate,#wipe,#login,#leave,button:active:not(:disabled),.subject:hover:not(:active):not(:disabled),button:hover:not(:disabled):not(:active){transform:none!important}
+  dialog,#sheet,#confirm,#gate,#reset,#wipe,#login,#leave,button:active:not(:disabled),.subject:hover:not(:active):not(:disabled),button:hover:not(:disabled):not(:active){transform:none!important}
   button.primary::after{display:none}
   #load{animation:ld-bail .4s 14s forwards!important}
 }
@@ -384,7 +384,21 @@ setTheme(savedTheme());
     <label>باسورد الآدمن<input type="password" id="pass1" autocomplete="off" required></label>
     <label id="pass2Wrap">أعد كتابته<input type="password" id="pass2" autocomplete="off"></label>
     <div class="err" id="gateErr" role="alert"></div>
+    <button type="button" class="plain" id="gateForgot">نسيت الباسورد؟ دزّلي رسالة</button>
     <div class="row"><button type="button" id="gateCancel">إلغاء</button><button class="primary" id="gateOk">دخول</button></div>
+    <button type="button" class="x" data-close aria-label="إغلاق"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+  </form>
+</dialog>
+
+<dialog id="reset" aria-labelledby="resetTitle" aria-describedby="resetHint">
+  <form class="sheet-body" id="resetForm">
+    <h3 id="resetTitle">باسورد جديد للآدمن</h3>
+    <p class="muted" id="resetHint">وصلت من رابط الإيميل. اختر باسورد غير باسورد Google، على الأقل 10 أحرف.</p>
+    <label id="resetMailWrap">إيميل الآدمن<input type="email" id="resetMail" dir="ltr" autocomplete="email" required></label>
+    <label>الباسورد الجديد<input type="password" id="reset1" autocomplete="new-password" required></label>
+    <label>أعد كتابته<input type="password" id="reset2" autocomplete="new-password" required></label>
+    <div class="err" id="resetErr" role="alert"></div>
+    <div class="row"><button class="primary" id="resetOk">غيّر الباسورد</button></div>
     <button type="button" class="x" data-close aria-label="إغلاق"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
   </form>
 </dialog>
@@ -1004,9 +1018,9 @@ async function initAccount(){
       const check = await import(FB_SDK + 'firebase-app-check.js');
       check.initializeAppCheck(fb, {provider:new check.ReCaptchaV3Provider(APPCHECK_KEY), isTokenAutoRefreshEnabled:true});
     }
-    web = {au, fs:store, auth:au.getAuth(fb), db:store.getFirestore(fb)};
+    web = {au, fs:store, auth:au.getAuth(fb), db:store.getFirestore(fb), app};
     au.onAuthStateChanged(web.auth, user => { authKnown = true; useAccount(user); });
-    drawLogin();
+    drawLogin(); catchReset();
   } catch(e){
     /* مخالفة سياسة الصفحة توصل بحدث منفصل، فننطيها لحظة */
     await new Promise(r => setTimeout(r, 100));
@@ -1777,9 +1791,9 @@ let users = null, viewing = null, ideas = [], adminTab = 'users', editKey = null
 const hex = b => [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
 const utf8 = t => new TextEncoder().encode(t);
 /* الباسورد ما يطلع من الجهاز: يطلع مفتاح مشتق (PBKDF2)، وقواعد السيرفر هي اللي تقبله أو ترفضه */
-async function hashPass(p){
+async function hashPass(p, email = account.email){
   const key = await crypto.subtle.importKey('raw', utf8(p), 'PBKDF2', false, ['deriveBits']);
-  return hex(await crypto.subtle.deriveBits({name:'PBKDF2', hash:'SHA-256', salt:utf8('moaddali-admin:' + account.email), iterations:600000}, key, 256));
+  return hex(await crypto.subtle.deriveBits({name:'PBKDF2', hash:'SHA-256', salt:utf8('moaddali-admin:' + email), iterations:600000}, key, 256));
 }
 /* الصيغة القديمة: تُستعمل مرة وحدة حتى نرقّي المحفوظ */
 const legacyHash = async p => hex(await crypto.subtle.digest('SHA-256', utf8('moaddali-admin:' + account.uid + ':' + p)));
@@ -1795,14 +1809,14 @@ async function openSession(p){
 }
 function openGate(){
   $('gateTitle').textContent = hasKey ? 'حساب الآدمن' : 'اختر باسورد الآدمن';
-  $('gateHint').textContent = hasKey ? 'اكتب الباسورد الثاني.' : 'باسورد ثاني غير حساب Google، على الأقل 8 أحرف. احفظه عندك.';
-  $('pass2Wrap').hidden = hasKey;
+  $('gateHint').textContent = hasKey ? 'اكتب الباسورد الثاني.' : 'باسورد ثاني غير حساب Google، على الأقل 10 أحرف. احفظه عندك.';
+  $('pass2Wrap').hidden = hasKey; $('gateForgot').hidden = !hasKey; $('gateForgot').disabled = false;
   $('pass1').value = $('pass2').value = ''; $('gateErr').textContent = '';
   $('gate').showModal(); $('pass1').focus();
 }
 async function enterAdmin(){
   const p = $('pass1').value, err = $('gateErr');
-  if (!hasKey && p.length < 8){ err.textContent = 'على الأقل 8 أحرف.'; return; }
+  if (!hasKey && p.length < 10){ err.textContent = 'على الأقل 10 أحرف.'; return; }
   if (!hasKey && p !== $('pass2').value){ err.textContent = 'الباسوردين مو متطابقين.'; return; }
   err.textContent = ''; $('gateOk').disabled = true;
   try {
@@ -1817,6 +1831,57 @@ async function enterAdmin(){
     $('gate').close(); openAdmin();
   } catch(e){ err.textContent = e.code === 'permission-denied' ? 'الباسورد غلط.' : 'ما وصلنا للسيرفر. تأكد من الإنترنت.'; }
   $('gateOk').disabled = false;
+}
+/* نسيت الباسورد: Firebase يدز رابط يشتغل مرة وحدة لإيميل الآدمن. الرابط يثبت إنك صاحب الإيميل، والسيرفر هو اللي يسمح بالتغيير */
+async function sendReset(button){
+  if (!isAdmin || !account) return;
+  button.disabled = true; note('gateErr', 'جاري الإرسال…', true);
+  try {
+    await web.au.sendSignInLinkToEmail(web.auth, account.email, {url: location.origin + location.pathname, handleCodeInApp: true});
+    note('gateErr', 'وصلتك رسالة على إيميلك. افتح الرابط اللي بيها، وإذا ما شفتها دوّرها بالـ Spam.', true);
+  } catch(e){
+    button.disabled = false;
+    note('gateErr', e.code === 'auth/operation-not-allowed' ? 'الدخول برابط الإيميل بعده ما مفعّل بـ Firebase.'
+      : e.code === 'auth/quota-exceeded' || e.code === 'auth/too-many-requests' ? 'وصلت حد الرسائل لليوم. جرّب باچر.' : 'ما انرسلت الرسالة. تأكد من الإنترنت.');
+  }
+}
+/* الرابط ينمسح من العنوان مباشرة، والدخول بيه يصير بنسخة منفصلة بالذاكرة حتى ما يأثر على حسابك المفتوح */
+let resetLink = '', resetter = null;
+async function catchReset(){
+  if (!web.au.isSignInWithEmailLink(web.auth, location.href)) return;
+  resetLink = location.href; resetter = null;
+  history.replaceState(null, '', location.pathname);
+  await web.auth.authStateReady?.();
+  $('resetMail').value = account?.email || ''; $('reset1').value = $('reset2').value = ''; $('resetErr').textContent = '';
+  $('reset').showModal(); $(account ? 'reset1' : 'resetMail').focus();
+}
+async function resetPassword(){
+  const p = $('reset1').value, err = $('resetErr');
+  if (p.length < 10){ err.textContent = 'على الأقل 10 أحرف.'; return; }
+  if (p !== $('reset2').value){ err.textContent = 'الباسوردين مو متطابقين.'; return; }
+  err.textContent = ''; $('resetOk').disabled = true;
+  try {
+    if (!resetter){
+      const fb = web.app.initializeApp(FIREBASE, 'reset-' + uid());
+      const auth = web.au.initializeAuth(fb, {persistence: web.au.inMemoryPersistence});
+      const {user} = await web.au.signInWithEmailLink(auth, $('resetMail').value.trim(), resetLink);
+      resetter = {auth, user, db: web.fs.getFirestore(fb)};
+    }
+    const at = (col, id) => web.fs.doc(resetter.db, col, id), batch = web.fs.writeBatch(resetter.db);
+    batch.set(at('adminSecret','key'), {hash: await hashPass(p, resetter.user.email)});
+    batch.delete(at('adminSessions', resetter.user.uid));   /* أي لوحة مفتوحة بالباسورد القديم تنقفل */
+    await batch.commit();
+    web.au.signOut(resetter.auth).catch(()=>{});
+    resetter = null; resetLink = ''; $('reset1').value = $('reset2').value = '';
+    $('reset').close();
+    await ask('تغيّر باسورد الآدمن. ادخل للوحة بالباسورد الجديد.', 'تمام');
+  } catch(e){
+    err.textContent = e.code === 'auth/invalid-email' ? 'الإيميل مو صحيح. اكتب نفس الإيميل اللي وصلته الرسالة.'
+      : ['auth/invalid-action-code','auth/expired-action-code'].includes(e.code) ? 'الرابط انتهى أو مستعمل. اطلب رسالة جديدة من نافذة الآدمن.'
+      : e.code === 'auth/operation-not-allowed' ? 'الدخول برابط الإيميل بعده ما مفعّل بـ Firebase.'
+      : e.code === 'permission-denied' ? 'السيرفر رفض التغيير. إذا مرّت 10 دقايق على فتح الرابط، اطلب رسالة جديدة.' : e.code?.startsWith('auth/') && e.code !== 'auth/network-request-failed' ? 'ما اشتغل الرابط. اطلب رسالة جديدة من نافذة الآدمن.' : 'ما وصلنا للسيرفر. تأكد من الإنترنت.';
+  }
+  $('resetOk').disabled = false;
 }
 async function lockAdmin(){
   users = viewing = editKey = null; ideas = [];
@@ -2098,6 +2163,7 @@ document.addEventListener('click', async e=>{
     }
   }
   else if (b.id==='gateCancel') $('gate').close();
+  else if (b.id==='gateForgot') sendReset(b);
   else if (d.act==='admin') openGate();
   else if (d.act==='privacy') openPrivacy();
   else if (d.act==='erase') openErase();
@@ -2205,6 +2271,7 @@ $('sheet').addEventListener('close', ()=>{
   $('sheet').dataset.view = '';
   render();
 });
+$('resetForm').addEventListener('submit', e=>{ e.preventDefault(); resetPassword(); });
 $('gateForm').addEventListener('submit', e=>{ e.preventDefault(); enterAdmin(); });
 $('wipeForm').addEventListener('submit', e=>{ e.preventDefault(); checkPassword(); });
 $('wipe').addEventListener('close', ()=>{ if (!$('wipe').open) endWipe(false); });
