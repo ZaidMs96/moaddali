@@ -2,10 +2,13 @@
 <html lang="ar" dir="rtl" data-theme="dark">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-FVt3iGPc1FC9YX+6SVSjMZQl96vI6fvTnb0CBsvdQDA=' 'sha256-4Lj+G5PoDUmSjoZdb2g++gFCCJ1eYGZGS0nfC83CsjM=' 'sha256-lZhWQ1os/yIGKEuwbt9rc3uMBajzYgpar2EF0ctubME=' https://www.gstatic.com https://apis.google.com; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://*.googleusercontent.com; connect-src https://*.googleapis.com; frame-src https://moaddali-2c8fc.firebaseapp.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-FVt3iGPc1FC9YX+6SVSjMZQl96vI6fvTnb0CBsvdQDA=' 'sha256-4Lj+G5PoDUmSjoZdb2g++gFCCJ1eYGZGS0nfC83CsjM=' 'sha256-J/gRmIdL3Rm2CfV4vCCj8UspcmGHD5ZU8lKw3pUaee8=' https://www.gstatic.com https://apis.google.com; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://*.googleusercontent.com; connect-src https://*.googleapis.com; frame-src https://moaddali-2c8fc.firebaseapp.com; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#08222c">
+<link rel="preload" href="alexandria.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22 viewBox%3D%220 0 64 64%22%3E%3Crect width%3D%2264%22 height%3D%2264%22 rx%3D%2216%22 fill%3D%22%230b2a33%22%2F%3E%3Crect x%3D%229%22 y%3D%2223%22 width%3D%2246%22 height%3D%2218%22 rx%3D%229%22 fill%3D%22%2317323a%22%2F%3E%3Cpath d%3D%22M27 23h19a9 9 0 0 1 0 18H27z%22 fill%3D%22%234dd6da%22%2F%3E%3Cpath d%3D%22M27 23h-5a9 9 0 0 0 0 18h5z%22 fill%3D%22%23ffbe6e%22%2F%3E%3C%2Fsvg%3E">
 <title>معدّلي</title>
 <meta name="claude:search" content="A grade calculator in Arabic for a two-course academic year. You enter coursework and final exam marks per subject and see the weighted average, the marks still needed to pass and to reach the required average, and warnings. Also a GPA planner or marks tracker.">
 <style>
@@ -29,27 +32,27 @@
   --btn:linear-gradient(180deg,#fff,#ffffffa8); --btn-edge:#fff; --btn-shadow:inset 0 -6px 10px -7px #3aa3b073,0 6px 14px -9px #1a5a6680;
   --seg:#b9d6db73; --seg-in:inset 0 2px 5px #12505c2e,0 1px 0 #fff; --on:linear-gradient(180deg,#fff,#ffffffc7); --on-edge:#fff;
   --tube:linear-gradient(180deg,#bfd6da,#dcebed 40%,#f7fcfc); --tube-in:inset 0 2px 4px #12505c40,inset 0 0 0 1px #ffffffb3,0 1px 0 #fff,0 0 0 1px #12505c1f;
-  --gloss:linear-gradient(180deg,#ffffffc7,#ffffff26); --hatch:#c76a12; --hint:#5d7a83; --focus-bg:#fff; --scroll:#8fb4bc;
+  --gloss:linear-gradient(180deg,#ffffffc7,#ffffff26); --hatch:#c76a12; --hint:#55717a; --focus-bg:#fff; --scroll:#8fb4bc;
   --pane:linear-gradient(160deg,#f2fbfceb,#fff6eee0 55%,#eefaf1eb); --pane-shadow:inset 0 1px 0 #fff,0 40px 80px -30px #0d3f4a8c; --head:#f4fbfcc7; --veil:#cfe6ecb3; --veil-0:#cfe6ec00;
   /* توقيت موحّد: الدخول يتباطأ، والخروج أسرع بحوالي الثلث */
-  --enter:.3s; --exit:.2s; --quick:.12s; --ease-out:cubic-bezier(.22,1,.36,1); --ease-in:cubic-bezier(.4,0,1,1); --jelly:cubic-bezier(.3,1.9,.5,1);
+  --enter:.3s; --exit:.2s; --quick:.12s; --ease-out:cubic-bezier(.23,1,.32,1); --jelly:cubic-bezier(.3,1.7,.5,1); --ease-spring:cubic-bezier(.3,1.3,.45,1);
 }
 /* الداكن هو الأساسي: ليل بترولي، زجاج مدخّن، والجيلي يضوّي من جوه */
 :root[data-theme=dark]{
-  --bg:#06151b; --card:#10272f; --field:#04101573; --text:#eaf6f7; --muted:#a6c1c8; --line:#ffffff1f; --edge:#5f8a95;
+  --bg:#06151b; --card:#10272f; --field:#04101573; --text:#eaf6f7; --muted:#b3cdd3; --line:#ffffff1f; --edge:#5f8a95;
   --accent:#7be4e8; --fill:#3fcdd3; --track:#17323a;
   --ok:#86eaaa; --warn:#ffcb87; --bad:#ffa6b6;
   --ok-bg:#1d4a3a; --warn-bg:#4a3522; --bad-bg:#4d2331; --info-bg:#134450;
-  --glass:linear-gradient(155deg,#ffffff1f,#ffffff0a);
+  --glass:linear-gradient(155deg,#ffffff1c,#ffffff0a);
   --rim:inset 0 1px 0 #ffffff40,inset 0 -16px 30px -22px #54e6ea73;
   --shadow:var(--rim),0 22px 44px -22px #000000d9; --shadow-up:var(--rim),0 28px 54px -20px #000,0 0 34px -10px #37cfd64d;
   --gel:linear-gradient(180deg,#a4f5f1,#4dd6da 52%,#25b7c1); --gel-edge:#8af0ee; --on-gel:#03262d;
   --gel-glow:inset 0 1.5px 1px #ffffffd9,inset 0 -7px 12px -6px #e0fffd99,0 8px 26px -8px #35cfd6a6;
   --gel-saai:linear-gradient(180deg,#8ff0ee,#35cbd2 55%,#16a5b0); --gel-final:linear-gradient(180deg,#ffe3b3,#ffbe6e 55%,#f79a45); --lit:0 0 18px -2px #35cfd68c;
-  --sky:#0d4b68; --peach:#54301f; --rose:#4a1d3a; --mint:#0d4a38;
+  --sky:#0b3d56; --peach:#38231a; --rose:#381a2f; --mint:#0b3a2f;
   --hair:#ffffff24; --sheen:inset 0 1px 0 #ffffff2b; --well:#0310155c; --well-in:inset 0 1px 4px #0000008c,0 1px 0 #ffffff14;
-  --btn:linear-gradient(180deg,#ffffff2e,#ffffff12); --btn-edge:#ffffff2e; --btn-shadow:inset 0 1px 0 #ffffff33,inset 0 -7px 12px -8px #54e6ea66,0 8px 18px -10px #000;
-  --seg:#020c1073; --seg-in:inset 0 2px 6px #0000008c,0 1px 0 #ffffff14; --on:linear-gradient(180deg,#ffffff3d,#ffffff1c); --on-edge:#ffffff38;
+  --btn:linear-gradient(180deg,#ffffff24,#ffffff10); --btn-edge:#ffffff2e; --btn-shadow:inset 0 1px 0 #ffffff33,inset 0 -7px 12px -8px #54e6ea66,0 8px 18px -10px #000;
+  --seg:#020c1073; --seg-in:inset 0 2px 6px #0000008c,0 1px 0 #ffffff14; --on:linear-gradient(180deg,#ffffff36,#ffffff1a); --on-edge:#ffffff38;
   --tube:linear-gradient(180deg,#010709,#0b2027 45%,#1d3f49); --tube-in:inset 0 2px 5px #000000a6,inset 0 0 0 1px #ffffff14,0 1px 0 #ffffff1f;
   --gloss:linear-gradient(180deg,#ffffff80,#ffffff0f); --hatch:#ffb763; --hint:#7f9fa8; --focus-bg:#04101599; --scroll:#3d6872;
   --pane:linear-gradient(160deg,#0e2a34f2,#211f30ee 55%,#0d2c2af2); --pane-shadow:inset 0 1px 0 #ffffff33,0 40px 90px -20px #000; --head:#0e2831c7; --veil:#02090cb8; --veil-0:#02090c00;
@@ -62,7 +65,7 @@ html{background:var(--bg);scrollbar-color:var(--scroll) transparent}
 dialog{scrollbar-width:thin;scrollbar-color:var(--scroll) transparent}
 body{margin:0;color:var(--text);line-height:1.6;font-family:Alexandria,-apple-system,BlinkMacSystemFont,"SF Arabic","Segoe UI",Tahoma,sans-serif;font-size:1rem}
 /* ألوان الشربت ورا الزجاج: ثابتة وما تتحرك وية التمرير */
-body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;will-change:transform;background:
   radial-gradient(42rem 34rem at 92% -6%,var(--sky),transparent 70%),
   radial-gradient(36rem 32rem at 4% 14%,var(--peach),transparent 70%),
   radial-gradient(40rem 36rem at 100% 74%,var(--rose),transparent 70%),
@@ -71,16 +74,17 @@ main{max-width:46rem;margin:0 auto;padding:calc(1.25rem + env(safe-area-inset-to
 h1{font-size:2rem;font-weight:800;line-height:1.3;margin:.25rem 0}
 h2{font-size:1.1875rem;font-weight:700;margin:1.75rem .25rem .6rem}
 h3{font-size:1rem;font-weight:700;margin:0}
+h1,h2,h3{text-wrap:balance}
 .top{display:flex;align-items:center;justify-content:space-between;gap:.5rem}
 #who,#sync{margin:.35rem .1rem 0}
 button,input,select{font:inherit;color:inherit}
 button{min-height:44px;border:1px solid var(--btn-edge);border-radius:99px;background:var(--btn);color:var(--accent);padding:0 1.15rem;cursor:pointer;font-weight:600;font-size:.9375rem;
   box-shadow:var(--btn-shadow);touch-action:manipulation;-webkit-tap-highlight-color:transparent;
-  transition:transform .4s var(--jelly),filter var(--quick),background-color .2s,box-shadow .2s var(--ease-out)}
+  transition:transform .26s var(--jelly),filter .16s ease,background-color .2s ease}
 /* ينضغط مثل الجيلي ويرجع لشكله */
-button:active:not(:disabled){transform:scale(1.03,.93);transition-duration:var(--quick)}
+button:active:not(:disabled){transform:scale(1.015,.95);transition-duration:var(--quick)}
 button:disabled{opacity:.5;cursor:default}
-@media (hover:hover){button:hover:not(:disabled){filter:brightness(1.04) saturate(1.1)}}
+@media (hover:hover) and (pointer:fine){button:hover:not(:disabled){filter:brightness(1.04) saturate(1.1)}}
 button.primary{background:var(--gel);border-color:var(--gel-edge);color:var(--on-gel);box-shadow:var(--gel-glow)}
 button.danger{color:var(--bad)}
 button.plain{background:transparent;border-color:transparent;box-shadow:none;padding:0 .5rem}
@@ -101,16 +105,13 @@ button.plain{background:transparent;border-color:transparent;box-shadow:none;pad
   background:var(--tube);box-shadow:var(--tube-in)}
 .hero .ruler{--h:36px;margin-bottom:1.9rem}
 .ruler span{position:absolute;top:2px;bottom:2px}
-.ruler .s{background:var(--gel-saai);box-shadow:var(--lit);inset-inline-start:0;border-start-start-radius:99px;border-end-start-radius:99px;transition:width .25s}
+.ruler .s{background:var(--gel-saai);box-shadow:var(--lit);inset-inline-start:0;border-start-start-radius:99px;border-end-start-radius:99px}
 .ruler .s:last-of-type{border-radius:99px}
-.ruler .f{background:var(--gel-final);border-start-end-radius:99px;border-end-end-radius:99px;transition:width .25s}
+.ruler .f{background:var(--gel-final);border-start-end-radius:99px;border-end-end-radius:99px}
 .ruler .n{background:repeating-linear-gradient(45deg,var(--hatch) 0 2px,transparent 2px 7px)}
 .ruler::after{content:"";position:absolute;inset:3px 9px auto;height:32%;border-radius:99px;background:var(--gloss);pointer-events:none}
 .ruler i{position:absolute;top:-3px;height:calc(var(--h) + 6px);width:2px;border-radius:2px;background:var(--text);margin-inline-start:-1px;z-index:1}
 .ruler b{position:absolute;top:calc(var(--h) + 5px);font-size:.75rem;color:var(--muted);font-weight:600;line-height:1.3;transform:translateX(50%);white-space:nowrap}
-/* أول فتحة بس: الأنبوبة تمتلي */
-@keyframes pour{from{width:0}}
-.intro .hero .ruler .s{animation:pour 1s var(--ease-out)}
 
 .chip{display:inline-flex;gap:.35rem;align-items:center;border-radius:99px;padding:.2rem .75rem;font-size:.8125rem;font-weight:700;box-shadow:var(--sheen),inset 0 -5px 8px -6px #0000001f}
 .ok{color:var(--ok);background:var(--ok-bg)} .warn{color:var(--warn);background:var(--warn-bg)}
@@ -124,7 +125,8 @@ button.plain{background:transparent;border-color:transparent;box-shadow:none;pad
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--seg);border-radius:99px;padding:4px;gap:4px;margin-bottom:.85rem;box-shadow:var(--seg-in)}
 .seg button{background:transparent;border-color:transparent;box-shadow:none;color:var(--text)}
 .seg button[aria-pressed="true"]{background:var(--on);border-color:var(--on-edge);color:var(--accent);box-shadow:var(--btn-shadow)}
-.subject{display:block;width:100%;text-align:start;color:var(--text);font-weight:400;font-size:1rem;padding:1.1rem;border-radius:24px;transition:transform .2s var(--ease-out),box-shadow .2s var(--ease-out)}
+.subject{display:block;width:100%;text-align:start;color:var(--text);font-weight:400;font-size:1rem;padding:1.1rem;border-radius:24px;position:relative;transition:transform .2s var(--ease-out)}
+.subject::after{content:"";position:absolute;inset:-1px;border-radius:inherit;box-shadow:var(--shadow-up);opacity:0;pointer-events:none;transition:opacity .2s ease}
 .subject .name{font-weight:700;font-size:1.0625rem;overflow-wrap:anywhere}
 .plan-row{display:flex;justify-content:space-between;gap:1rem;padding:.65rem 0;border-top:1px solid var(--line)}
 .plan-row span:first-child{overflow-wrap:anywhere}
@@ -137,11 +139,11 @@ button.plain{background:transparent;border-color:transparent;box-shadow:none;pad
 .second-line{display:block;margin:.6rem 0 0}
 
 dialog{border:1px solid var(--hair);border-radius:32px;padding:0;width:min(40rem,calc(100vw - 1rem));max-height:92vh;color:var(--text);
-  background:var(--pane);-webkit-backdrop-filter:blur(28px) saturate(1.5);backdrop-filter:blur(28px) saturate(1.5);box-shadow:var(--pane-shadow)}
+  background:var(--pane);-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);box-shadow:var(--pane-shadow)}
 /* النوافذ: تظهر وتختفي بنفس الاتجاه، وأثناء الخروج ما تمنع اللمس */
 dialog{opacity:0;transform:translateY(1.5rem);overscroll-behavior:contain;
-  transition:opacity var(--exit) var(--ease-in),transform var(--exit) var(--ease-in);
-  transition:opacity var(--exit) var(--ease-in),transform var(--exit) var(--ease-in),overlay var(--exit) allow-discrete,display var(--exit) allow-discrete}
+  transition:opacity var(--exit) var(--ease-out),transform var(--exit) var(--ease-out);
+  transition:opacity var(--exit) var(--ease-out),transform var(--exit) var(--ease-out),overlay var(--exit) allow-discrete,display var(--exit) allow-discrete}
 dialog[open]{opacity:1;transform:none;transition-duration:var(--enter);transition-timing-function:var(--ease-out)}
 dialog:not([open]){pointer-events:none}
 dialog::backdrop{background:var(--veil-0);
@@ -188,7 +190,18 @@ input[type=range]::-moz-range-thumb{width:32px;height:32px;border:0;border-radiu
 #btnTheme{width:44px;padding:0;display:inline-grid;place-items:center;flex:none}
 #btnTheme svg{width:20px;height:20px}
 [data-theme=dark] #btnTheme .moon,:root:not([data-theme=dark]) #btnTheme .sun{display:none}
-::view-transition-old(root),::view-transition-new(root){animation-duration:.25s}
+/* التبديل ينفتح دائرة من الزر */
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+/* لمعة تمر على الزر الأساسي */
+button.primary{position:relative;overflow:hidden}
+button.primary::after{content:"";position:absolute;inset:-20% auto -20% 0;width:45%;background:linear-gradient(100deg,transparent,#ffffff80,transparent);transform:translateX(-160%) skewX(-18deg);pointer-events:none}
+@media (hover:hover) and (pointer:fine){button.primary:hover:not(:disabled)::after{transform:translateX(420%) skewX(-18deg);transition:transform .55s var(--ease-out)}
+  #btnTheme svg{transition:transform .26s var(--jelly)} #btnTheme:hover svg{transform:rotate(28deg) scale(1.1)}}
+/* مفتاح الكورسين: قطعة جيلي وحدة تنزلق بين الاثنين */
+#courses{position:relative}
+#courses::before{content:"";position:absolute;inset:4px auto 4px 4px;inset-inline:4px auto;width:calc(50% - 6px);border-radius:99px;border:1px solid var(--on-edge);background:var(--on);box-shadow:var(--btn-shadow);transition:transform .28s var(--ease-spring)}
+#courses[data-on="2"]::before{transform:translateX(calc(-100% - 4px))}
+#courses button{position:relative;background:transparent;border-color:transparent;box-shadow:none;transition:transform .26s var(--jelly),color .2s ease}
 .head-actions{display:flex;gap:.5rem;flex-wrap:wrap;justify-content:flex-end}
 [hidden]{display:none!important}
 .avatar{width:var(--s);height:var(--s);border-radius:50%;object-fit:cover;display:inline-flex;align-items:center;justify-content:center;background:var(--gel);color:var(--on-gel);font-weight:700;font-size:calc(var(--s)*.45);line-height:1;flex:none}
@@ -208,7 +221,7 @@ button.primary.destroy{color:#fff;background:linear-gradient(180deg,#c93350,#b32
 /* التنبيهات: الرمز داخل دائرة بنفس لونها */
 .alert>span:first-child:not(:last-child){flex:none;width:1.35rem;height:1.35rem;margin-top:.1rem;border:2px solid currentColor;border-radius:50%;display:grid;place-items:center;font-size:.75rem;font-weight:700;line-height:1}
 .subject:active:not(:disabled){transform:scale(.985)}
-@media (hover:hover){.subject:hover:not(:active){transform:translateY(-2px);box-shadow:var(--shadow-up);filter:none}}
+@media (hover:hover) and (pointer:fine){.subject:hover:not(:active){transform:translateY(-2px);filter:none} .subject:hover::after{opacity:1}}
 /* نوافذ التأكيد تكبر من الوسط مثل تنبيهات النظام */
 #confirm,#gate,#wipe{transform:scale(.94)}
 #confirm[open],#gate[open],#wipe[open]{transform:none}
@@ -231,13 +244,19 @@ button.primary.destroy{color:#fff;background:linear-gradient(180deg,#c93350,#b32
   .stats{grid-template-columns:1fr;gap:.3rem}
   .stats div{padding-block:.4rem}
   .stats div{display:flex;justify-content:space-between;align-items:center;gap:.75rem}
-  #sheet{margin:auto 0 0;width:100%;max-width:100%;max-height:calc(100dvh - 1.5rem);border-radius:28px 28px 0 0;transform:translateY(100%)}
+  #sheet{margin:auto 0 0;width:100%;max-width:100%;max-height:calc(100dvh - 1.5rem);border-radius:28px 28px 0 0;transform:translateY(100%);-webkit-backdrop-filter:none;backdrop-filter:none}
   #sheet[open]{transform:none}
   @starting-style{#sheet[open]{transform:translateY(100%)}}
   #sheet .sheet-body{padding-bottom:calc(1.5rem + env(safe-area-inset-bottom))}
 }
 @media (max-width:21rem){.head-actions{flex-wrap:wrap}}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after,*::backdrop{animation:none!important;transition:none!important}}
+/* تقليل الحركة: ماكو تنقّل ولا تكبير، بس التلاشي الهادئ يبقى */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition-property:opacity,color,background-color!important}
+  dialog,dialog::backdrop{transition-property:opacity,background-color,overlay,display!important;transition-behavior:allow-discrete!important}
+  dialog,#sheet,#confirm,#gate,#wipe,button:active:not(:disabled),.subject:hover:not(:active),#btnTheme:hover svg{transform:none!important}
+  button.primary::after{display:none}
+}
 @media (prefers-reduced-transparency:reduce){
   :root,:root[data-theme]{--glass:var(--card);--field:var(--card)}
   dialog,.sheet-head{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none}
@@ -254,7 +273,7 @@ const savedTheme = () => { try { return localStorage.getItem(THEME) === 'light' 
 setTheme(savedTheme());
 </script>
 </head>
-<body class="intro">
+<body>
 <main>
   <div class="top">
     <h1>معدّلي</h1>
@@ -920,6 +939,7 @@ async function initExtras(){
 function ask(text, action='حذف'){
   const d = $('confirm');
   $('confirmText').textContent = text; $('confirmYes').textContent = action;
+  $('confirmYes').classList.toggle('destroy', action === 'حذف');
   d.returnValue = ''; d.showModal();
   $('confirmYes').onclick = () => d.close('yes');
   $('confirmNo').onclick = () => d.close('no');
@@ -935,6 +955,61 @@ function sample(){
     s('موضوع التخصص ١', 2, 21, {units:3}),
     s('موضوع التخصص ٢', 2, 12.5, {units:3})
   ];
+}
+
+/* ---------- الحركة: قصيرة، وتتبع شي تغيّر، وتوقف إذا الجهاز طالب تقليل الحركة ---------- */
+let entered = false;
+const still = () => document.hidden || matchMedia('(prefers-reduced-motion:reduce)').matches;
+const SOFT = 'cubic-bezier(.23,1,.32,1)';
+function enter(list, from, gap = 30, duration = 220){
+  if (still()) return;
+  [...list].slice(0, 12).forEach((el, i) => el.animate([{opacity:0, transform:from}, {opacity:1, transform:'none'}], {duration, delay:i*gap, easing:SOFT, fill:'backwards'}));
+}
+/* المسطرة تنرسم من جديد كل مرة، فنتذكر مكان الجيلي ونكمل منه. الحركة transform وclip-path بس، حتى ما ينحسب ترتيب الصفحة كل إطار */
+const PARTS = ['s','f','n'];
+const rulerKey = (el, root) => el.closest('[data-open]')?.dataset.open || root.id;
+const place = x => ({start:parseFloat(x.style.insetInlineStart) || 0, width:parseFloat(x.style.width) || 0});
+function levels(root){
+  const out = new Map();
+  for (const el of root.querySelectorAll('.ruler')){
+    const at = {};
+    for (const p of PARTS){ const x = el.querySelector('.' + p); if (x) at[p] = place(x); }
+    out.set(rulerKey(el, root), at);
+  }
+  return out;
+}
+function pour(root, before){
+  if (still()) return;
+  for (const el of root.querySelectorAll('.ruler')){
+    const seen = before.get(rulerKey(el, root)), old = seen || {};
+    for (const p of PARTS){
+      const x = el.querySelector('.' + p); if (!x) continue;
+      const to = place(x), was = old[p] || {start:old.s?.width || 0, width:0};
+      if (!to.width || Math.abs(was.width - to.width) + Math.abs(was.start - to.start) < .5) continue;
+      const shift = (to.start - was.start)/to.width*100, size = was.width/to.width, grow = size <= 1;
+      x.style.transformOrigin = '100% 50%';
+      x.animate([
+        {transform:`translateX(${shift}%) scaleX(${grow ? 1 : size})`, clipPath:`inset(-24px -24px -24px ${grow && size < 1 ? (1 - size)*100 + '%' : '-24px'} round 24px)`},
+        {transform:'none', clipPath:'inset(-24px -24px -24px -24px round 24px)'}], {duration:seen ? 320 : 650, easing:SOFT});
+    }
+  }
+}
+/* رقم المعدل يعد من القديم للجديد */
+let gpaNow = 0, gpaGoal = null, gpaRun = 0;
+function countTo(goal){
+  const paint = v => { const el = $('gpa'); if (el) el.textContent = v === goal ? fmt(v) : v.toFixed(2); };
+  if (goal === gpaGoal){ if (goal !== null) paint(gpaNow); return; }
+  const from = gpaNow, run = ++gpaRun, start = performance.now(), length = gpaGoal === null ? 700 : 350;
+  gpaGoal = goal;
+  if (goal === null || still()){ gpaNow = goal ?? 0; return; }
+  const step = now => {
+    if (run !== gpaRun) return;
+    const t = Math.min(1, Math.max(0, now - start)/length);
+    gpaNow = t === 1 ? goal : from + (goal - from)*(1 - (1 - t)**4);
+    paint(gpaNow);
+    if (t < 1) requestAnimationFrame(step);
+  };
+  paint(from); requestAnimationFrame(step);
 }
 
 /* ---------- العرض ---------- */
@@ -1048,7 +1123,7 @@ function renderOverview(o){
   const avg = o.average;
   $('overview').innerHTML = `<div class="card hero">
     <div class="row"><h2 style="margin:0">${label}</h2>${goal}</div>
-    <div class="hero-num num">${avg===null?'—':fmt(avg)}<small>من 100</small></div>
+    <div class="hero-num num"><span id="gpa">${avg===null?'—':fmt(avg)}</span><small>من 100</small></div>
     ${ruler(avg ?? 0, null, set, 0)}
     <div class="alert ${cls}" role="status"><span>${verdict}</span></div>
     ${a.stage === 'provisional' && todo.length ? `<p class="muted num">${todo.join(' · ')}</p>` : ''}${action}
@@ -1135,7 +1210,9 @@ function renderPlan(o){
 }
 
 function renderList(o){
-  $('courses').innerHTML = [1,2].map(c=>`<button data-course="${c}" aria-pressed="${c===course}">${COURSE[c]}</button>`).join('');
+  if (!$('courses').firstChild) $('courses').innerHTML = [1,2].map(c=>`<button data-course="${c}">${COURSE[c]}</button>`).join('');
+  $('courses').dataset.on = course;
+  for (const b of $('courses').children) b.setAttribute('aria-pressed', +b.dataset.course === course);
   const rows = o.all.filter(x=>x.s.course===course);
   $('list').innerHTML = rows.map(x=>{
     const s = x.s, gained = x.used;
@@ -1150,8 +1227,11 @@ function renderList(o){
 
 function render(){
   const o = overall(state.subjects, state.settings);
+  const hero = levels($('overview')), tubes = levels($('list'));
   renderOverview(o); renderAlerts(o); renderPlan(o); renderList(o); showSync();
-  if (ready && o.all.length) setTimeout(() => document.body.classList.remove('intro'), 1100);
+  pour($('overview'), hero); pour($('list'), tubes);
+  countTo(ready && o.all.length ? o.average : null);
+  if (ready && o.all.length && !entered){ entered = true; enter(document.querySelectorAll('.cols .card,.cols .alert'), 'translateY(14px) scale(.98)', 40, 420); }
 }
 
 /* ---------- نافذة المادة ---------- */
@@ -1209,8 +1289,12 @@ const oldSaai = s => s.comps.some(c=>c.scores.some(has)) ? saai({...s, mode:'det
 /* يحدّث الأرقام فقط، حتى لا يضيع مؤشر الكتابة */
 function updateSheet(){
   const s = current(), x = {s, ...evaluate(s, state.settings)};
+  const before = levels($('result')), was = $('result').querySelector('.chip')?.textContent;
   $('result').innerHTML = `<div class="row"><h3>النتيجة</h3>${chip(x)}</div>
     ${ruler(x.sa.min, x.used, state.settings, x.status==='pending'?x.needPass:0)}${stats(s,x)}${secondLine(x, state.subjects, state.settings)}`;
+  pour($('result'), before);
+  const badge = $('result').querySelector('.chip');
+  if (was && was !== badge.textContent && !still()) badge.animate([{transform:'scale(.8)'}, {transform:'scale(1.12)', offset:.45}, {transform:'none'}], {duration:260, easing:SOFT});
   const old = oldSaai(s), detail = s.mode==='detail';
   $('oldSaai').hidden = !old || (!detail && s.direct !== null && fmt(s.direct) === fmt(old.min));
   if (old){
@@ -1714,7 +1798,12 @@ function switchTheme(){
   const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
   const go = () => { setTheme(next); labelTheme(); };
   try { localStorage.setItem(THEME, next); } catch(e){}
-  if (document.startViewTransition && !matchMedia('(prefers-reduced-motion:reduce)').matches) document.startViewTransition(go); else go();
+  if (!document.startViewTransition || still()) return go();
+  const b = $('btnTheme').getBoundingClientRect(), x = b.left + b.width/2, y = b.top + b.height/2;
+  const far = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+  document.startViewTransition(go).ready.then(() => document.documentElement.animate(
+    {clipPath:[`circle(0 at ${x}px ${y}px)`, `circle(${far}px at ${x}px ${y}px)`]},
+    {duration:420, easing:SOFT, pseudoElement:'::view-transition-new(root)'}), () => {});
 }
 window.addEventListener('storage', e => { if (e.key === THEME || e.key === null){ setTheme(savedTheme()); labelTheme(); } });
 labelTheme();
@@ -1772,7 +1861,10 @@ document.addEventListener('click', async e=>{
   else if (b.id==='btnDone') $('sheet').close();
   else if (b.id==='btnAccount' || d.act==='signin') signIn();
   else if (d.act==='signout') signOut();
-  else if (d.course){ course = +d.course; render(); }
+  else if (d.course){
+    if (course === +d.course) return;
+    course = +d.course; render(); enter($('list').children, `translateX(${course === 2 ? -22 : 22}px)`);
+  }
   else if (d.open) openSubject(d.open);
   else if (d.act==='add') addSubject();
   else if (d.act==='sample'){ state.subjects = sample(); save(); render(); }
