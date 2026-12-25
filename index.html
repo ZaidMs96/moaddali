@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl" data-theme="dark">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-G3iCZEXSQuQGJXRHZwiGNHi8n2gnhNjwZHnpFdUsu6M=' 'sha256-4Lj+G5PoDUmSjoZdb2g++gFCCJ1eYGZGS0nfC83CsjM=' 'sha256-GVP1+LzzdOZ+2Yp7EMYeN1RKMRqoVHDyVj8uR9LMspI=' https://www.gstatic.com https://apis.google.com; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://*.googleusercontent.com; connect-src https://*.googleapis.com; frame-src https://moaddali-2c8fc.firebaseapp.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-G3iCZEXSQuQGJXRHZwiGNHi8n2gnhNjwZHnpFdUsu6M=' 'sha256-4Lj+G5PoDUmSjoZdb2g++gFCCJ1eYGZGS0nfC83CsjM=' 'sha256-cNWNNqbafYt7NYrkQgW+QcaJ8RXfzmNQkQidZxHF6j0=' https://www.gstatic.com https://apis.google.com; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://*.googleusercontent.com; connect-src https://*.googleapis.com; frame-src https://moaddali-2c8fc.firebaseapp.com; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#08222c">
@@ -170,7 +170,7 @@ input[type=range]::-moz-range-track{height:14px;border-radius:99px;background:va
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:32px;height:32px;margin-top:-9px;border-radius:50%;background:var(--orb);box-shadow:0 3px 10px #0000004d,inset 0 0 0 3px #ffffffd9}
 input[type=range]::-moz-range-thumb{width:32px;height:32px;border:0;border-radius:50%;background:var(--orb);box-shadow:0 3px 10px #0000004d,inset 0 0 0 3px #ffffffd9}
 .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5rem,1fr));gap:.7rem;margin-top:.7rem}
-#confirm,#gate,#wipe{width:min(24rem,calc(100vw - 2rem));border-radius:28px}
+#confirm,#gate,#wipe,#login,#leave{width:min(24rem,calc(100vw - 2rem));border-radius:28px}
 #confirm .row,#gate .row,#wipe .row{justify-content:flex-end}
 #gate .row,#wipe .row{margin-top:.5rem}
 #gate label{margin-top:.6rem}
@@ -234,9 +234,60 @@ button.primary.destroy::before{content:none}
 .subject:active:not(:disabled){transform:scale(.985)}
 @media (hover:hover) and (pointer:fine){.subject:hover:not(:active):not(:disabled){transform:translateY(-3px)} .subject:hover::after{opacity:1}}
 /* نوافذ التأكيد تكبر من الوسط مثل تنبيهات النظام */
-#confirm,#gate,#wipe{transform:scale(.94)}
-#confirm[open],#gate[open],#wipe[open]{transform:none}
-@starting-style{#confirm[open],#gate[open],#wipe[open]{transform:scale(.94)}}
+#confirm,#gate,#wipe,#login,#leave{transform:scale(.94)}
+#confirm[open],#gate[open],#wipe[open],#login[open],#leave[open]{transform:none}
+@starting-style{#confirm[open],#gate[open],#wipe[open],#login[open],#leave[open]{transform:scale(.94)}}
+/* زر الإغلاق بكل نافذة */
+button.x{width:44px;min-height:44px;padding:0;display:grid;place-items:center;border-radius:50%;flex:none}
+button.x::before{border-radius:50%;inset:3px}
+.x svg{width:16px;height:16px}
+.sheet-head .acts{gap:.5rem;align-items:center;flex:none}
+.sheet-body>.x{position:absolute;top:.7rem;inset-inline-end:.7rem}
+#confirmText,#gateTitle,#wipeTitle,#leaveTitle{padding-inline-end:3rem}
+#confirm .sheet-body,#gate .sheet-body,#wipe .sheet-body,#leave .sheet-body{padding-top:1.25rem}
+#leave .wide{margin-top:.55rem}
+/* نافذة الدخول */
+#login .sheet-body{text-align:center;padding:2rem 1.25rem 1.1rem}
+#login h3{font-size:1.25rem;margin-top:1.1rem}
+#login p{margin:.4rem auto 0;max-width:19rem}
+button.google{--key:#fff;--key-in:linear-gradient(#fff,#f3f3f3);color:#1f1f1f;display:flex;align-items:center;justify-content:center;gap:.65rem;width:100%;min-height:52px;margin-top:1.15rem;font-size:1rem;background:linear-gradient(#fff,#ececec) padding-box,linear-gradient(#0000001f,#00000059) border-box}
+.google svg{width:20px;height:20px;flex:none}
+/* قرص التحميل: شمس يغطيها الليل وتصير هلال، وترجع */
+.ld{--ld:8.25rem;position:relative;width:var(--ld);height:var(--ld);margin-inline:auto;direction:ltr;flex:none}
+.ld.small{--ld:4.75rem}
+.ld>*{position:absolute;inset:0;border-radius:50%}
+.ld-day{box-shadow:0 0 70px 6px #ff6a3d59}
+.ld-moon{box-shadow:0 0 80px 4px #8f9cf966;opacity:0}
+.ld-disc{overflow:hidden;background:linear-gradient(40deg,#ff0080,#ff8c00 70%)}
+.ld-disc i{position:absolute;inset:0;border-radius:50%;background:var(--moon);opacity:0}
+.ld-disc b{position:absolute;width:94.6%;height:94.6%;left:28.7%;top:-23.3%;border-radius:50%;background:var(--ld-bg,var(--bg));transform:translate(52%,-52%)}
+.card .ld,#login .ld{--ld-bg:var(--card)} #login .ld{--ld-bg:var(--pane)}
+[data-theme=dark] .ld-day{opacity:0}
+[data-theme=dark] .ld-moon,[data-theme=dark] .ld-disc i{opacity:1}
+[data-theme=dark] .ld-disc b{transform:none}
+.ld.flat .ld-disc{background:var(--orb);-webkit-mask:var(--orb-mask);mask:var(--orb-mask)}
+.ld.flat .ld-disc>*{display:none}
+.ld.go>*,.ld.go .ld-disc>*{animation:ld-night 2.6s cubic-bezier(.65,0,.35,1) infinite}
+.ld.go .ld-day{animation-name:ld-day}
+.ld.go .ld-disc{animation:none}
+.ld.go .ld-disc b{animation-name:ld-shade}
+[data-theme=dark] .ld.go>*,[data-theme=dark] .ld.go .ld-disc>*{animation-delay:-1.3s}
+@keyframes ld-night{0%,8%,100%{opacity:0}50%,58%{opacity:1}}
+@keyframes ld-day{0%,8%,100%{opacity:1}50%,58%{opacity:0}}
+@keyframes ld-shade{0%,8%,100%{transform:translate(52%,-52%)}50%,58%{transform:none}}
+#load{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.6rem;animation:ld-bail .4s 14s forwards}
+#load::before{content:"";position:absolute;inset:0;background:var(--bg);z-index:-1;transition:opacity .5s var(--ease-out)}
+#load.out::before,#load.out .ld-text{opacity:0}
+#load.out{pointer-events:none}
+.ld-text{display:grid;justify-items:center;gap:1rem;transition:opacity .16s ease}
+.ld-text strong{font-size:2rem;font-weight:800;line-height:1.3}
+.ld-tube{width:10.5rem;height:14px;border-radius:99px;background:var(--tube);box-shadow:var(--tube-in);overflow:hidden;padding:2px}
+.ld-tube span{display:block;height:100%;border-radius:99px;background:linear-gradient(270deg,#a3dafb,#8983f7 38%,#ff4f9a 66%,#ff8c00);animation:ld-pour 1.5s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes ld-pour{0%{transform:translateX(102%)}50%,60%{transform:none}100%{transform:translateX(-102%)}}
+/* إذا صار خلل وما كمل التحميل، ما تبقى الشاشة مغطية الموقع */
+@keyframes ld-bail{to{opacity:0;visibility:hidden}}
+.ldcard{padding-block:2rem 1.6rem;overflow:hidden}
+.ldcard .ld{margin-bottom:.5rem}
 /* على الشاشة العريضة: المعدل والخطة بجهة، والمواد بجهة */
 @media (min-width:64rem){
   main{max-width:78rem;padding-inline:2rem}
@@ -271,8 +322,9 @@ button.primary.destroy::before{content:none}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition-property:opacity,color,background-color!important}
   dialog,dialog::backdrop{transition-property:opacity,background-color,overlay,display!important;transition-behavior:allow-discrete!important}
-  dialog,#sheet,#confirm,#gate,#wipe,button:active:not(:disabled),.subject:hover:not(:active):not(:disabled),button:hover:not(:disabled):not(:active){transform:none!important}
+  dialog,#sheet,#confirm,#gate,#wipe,#login,#leave,button:active:not(:disabled),.subject:hover:not(:active):not(:disabled),button:hover:not(:disabled):not(:active){transform:none!important}
   button.primary::after{display:none}
+  #load{animation:ld-bail .4s 14s forwards!important}
 }
 </style>
 <script>
@@ -287,6 +339,7 @@ setTheme(savedTheme());
 </script>
 </head>
 <body>
+<div id="load" role="status" aria-label="جاري تحميل معدّلي"><div class="ld go" aria-hidden="true"><span class="ld-day"></span><span class="ld-moon"></span><span class="ld-disc"><i></i><b></b></span></div><div class="ld-text" aria-hidden="true"><strong>معدّلي</strong><div class="ld-tube"><span></span></div></div></div>
 <main>
   <div class="top">
     <h1>معدّلي</h1>
@@ -317,7 +370,7 @@ setTheme(savedTheme());
 <dialog id="sheet" aria-labelledby="sheetTitle">
   <div class="sheet-head">
     <h3 id="sheetTitle"></h3>
-    <button class="primary" id="btnDone">تم</button>
+    <div class="acts"><button class="primary" id="btnDone">تم</button><button type="button" class="x" data-close aria-label="إغلاق"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
   </div>
   <div class="sheet-body" id="sheetBody"></div>
 </dialog>
@@ -330,6 +383,7 @@ setTheme(savedTheme());
     <label id="pass2Wrap">أعد كتابته<input type="password" id="pass2" autocomplete="off"></label>
     <div class="err" id="gateErr" role="alert"></div>
     <div class="row"><button type="button" id="gateCancel">إلغاء</button><button class="primary" id="gateOk">دخول</button></div>
+    <button type="button" class="x" data-close aria-label="إغلاق"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
   </form>
 </dialog>
 
@@ -340,6 +394,7 @@ setTheme(savedTheme());
     <label>باسورد الآدمن<input type="password" id="wipePass" autocomplete="new-password" required></label>
     <div class="err" id="wipeErr" role="alert"></div>
     <div class="row"><button type="button" id="wipeCancel">إلغاء</button><button class="primary destroy" id="wipeOk"></button></div>
+    <button type="button" class="x" data-close aria-label="إغلاق"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
   </form>
 </dialog>
 
@@ -347,6 +402,30 @@ setTheme(savedTheme());
   <div class="sheet-body">
     <p id="confirmText" style="margin-top:0"></p>
     <div class="row"><button id="confirmNo">إلغاء</button><button class="primary" id="confirmYes"></button></div>
+    <button type="button" class="x" data-close aria-label="إغلاق"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+  </div>
+</dialog>
+
+<dialog id="leave" aria-labelledby="leaveTitle" aria-describedby="leaveText">
+  <div class="sheet-body">
+    <h3 id="leaveTitle"></h3>
+    <p class="muted" id="leaveText" style="margin:.35rem 0 .5rem"></p>
+    <button class="primary wide" data-leave="save" id="leaveSave"></button>
+    <button class="danger wide" data-leave="drop">اطلع بدون حفظ</button>
+    <button class="wide" data-leave="back">ارجع للتعديل</button>
+    <button type="button" class="x" data-close aria-label="إغلاق"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+  </div>
+</dialog>
+
+<dialog id="login" aria-labelledby="loginTitle" aria-describedby="loginText">
+  <div class="sheet-body">
+    <div class="ld small" aria-hidden="true"><span class="ld-day"></span><span class="ld-moon"></span><span class="ld-disc"><i></i><b></b></span></div>
+    <h3 id="loginTitle">سجّل دخولك أولاً</h3>
+    <p id="loginText">لازم تسجّل دخولك حتى تنحفظ موادك ودرجاتك بحسابك، وتلگاها على كل أجهزتك.</p>
+    <button class="google" id="loginGo"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span>الدخول بحساب Google</span></button>
+    <div class="err" id="loginErr" role="alert"></div>
+    <p class="muted" id="loginNote"></p>
+    <button type="button" class="x" data-close aria-label="إغلاق"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
   </div>
 </dialog>
 
@@ -659,7 +738,7 @@ const FIREBASE = {apiKey:'AIzaSyAIDUWF3fVOsH_n7PSBLGMsHoCqFU_CBbk', authDomain:'
 const FB_SDK = 'https://www.gstatic.com/firebasejs/13.5.0/';
 /* App Check: فارغ = معطّل. حط مفتاح reCAPTCHA v3 هنا بعد تسجيله بالكونسول، وابنِ من جديد */
 const APPCHECK_KEY = '';
-let web = null, account = null, stopListening = null, accountNote = '', accountError = '', blockedByPolicy = '';
+let authKnown = false, web = null, account = null, stopListening = null, accountNote = '', accountError = '', blockedByPolicy = '';
 document.addEventListener('securitypolicyviolation', e => { blockedByPolicy = 'CSP ' + e.effectiveDirective + ' ' + e.blockedURI; });
 const PRIVACY = 'المستخدمين الثانين ما يشوفون درجاتك. مدير الموقع يقدر يشوف حسابك ودرجاتك.';
 /* صلاحية الآدمن تقررها قواعد السيرفر، مو الصفحة */
@@ -688,6 +767,7 @@ function drawAccount(){
   $('who').textContent = line; $('who').hidden = !(show && line);
 }
 function showSync(){
+  checkBoot();
   drawAccount();
   $('btnAccount').hidden = !(web && !account);
   $('sync').textContent = !ready ? '' : saveError ? '! ما انحفظ آخر تغيير' : accountNote ? accountNote
@@ -704,11 +784,44 @@ function loadLocal(){
   try { const raw = localStorage.getItem(KEY); if (raw) state = sanitize(JSON.parse(raw)); }
   catch(e){ saveError = true; }
 }
+/* ---------- المسودة: تعديلات النافذة المفتوحة ما تنحفظ إلا بزر الحفظ ---------- */
+let draft = null, shutting = false;
+const partOf = (st, d) => d.kind === 'subject' ? st.subjects.find(x => x.id === d.id) : st[d.kind];
+function putPart(st, d){
+  const old = JSON.parse(d.was);
+  if (d.kind === 'subject') st.subjects = st.subjects.map(x => x.id === d.id ? old : x); else st[d.kind] = old;
+}
+function startDraft(kind, id){
+  draft = {kind, id};
+  draft.was = JSON.stringify(partOf(state, draft)); draft.base = JSON.stringify(state);
+  markDone();
+}
+const edited = () => { const p = draft && partOf(state, draft); return !!p && JSON.stringify(p) !== draft.was; };
+/* الحالة بدون المسودة: هي بس اللي تروح للسيرفر أو للمتصفح */
+function settled(){
+  if (!edited()) return state;
+  const copy = JSON.parse(JSON.stringify(state)); putPart(copy, draft); return copy;
+}
+/* وصلت نسخة جديدة من السيرفر والنافذة مفتوحة: نقارن وياها من هسه */
+function rebase(server){
+  if (!draft) return;
+  const p = partOf(server, draft); if (p) draft.was = JSON.stringify(p);
+  draft.base = JSON.stringify(settled());
+}
+function endDraft(keep){
+  const d = draft, diff = edited(); draft = null;
+  if (diff && keep) save();
+  else if (diff){ putPart(state, d); if (d.kind === 'subject') course = current()?.course ?? course; }
+  if (waiting && !writing && !dirty){ const snap = waiting; waiting = null; if ((snap.data().rev ?? Infinity) > rev) onRemote(snap); }
+}
+function markDone(){ $('btnDone').textContent = edited() ? 'حفظ' : 'تم'; }
 function save(){
+  const json = JSON.stringify(settled());
+  if (draft){ markDone(); if (json === draft.base){ showSync(); return; } draft.base = json; }
   if (cloudDoc){
     dirty = true; clearTimeout(saveTimer); saveTimer = setTimeout(flush, 600);
   } else {
-    try { localStorage.setItem(KEY, JSON.stringify(state)); saveError = false; }
+    try { localStorage.setItem(KEY, json); saveError = false; }
     catch(e){ saveError = true; }
   }
   showSync();
@@ -720,7 +833,7 @@ async function push(doc, json){
 }
 function refresh(){
   render();
-  if (editing){ if (current()) drawSheet(); else $('sheet').close(); }
+  if (editing){ if (current()) drawSheet(); else shut(); }
 }
 function adopt(sent, out){
   lastJson = out.json; rev = out.rev || rev;
@@ -728,7 +841,8 @@ function adopt(sent, out){
     /* صار تعديل من جهاز ثاني: تعديلاتي اللي كتبتها أثناء الحفظ تنحط فوق النتيجة المدموجة */
     const read = t => sanitize(JSON.parse(t));
     state = sanitize(merge3(read(sent), sanitize(state), read(out.json)).state);
-    if (JSON.stringify(state) !== out.json) dirty = true;
+    rebase(read(out.json));
+    if (JSON.stringify(settled()) !== out.json) dirty = true;
     refresh();
   }
   if (out.conflicts.length) askConflicts(out.conflicts);
@@ -747,7 +861,7 @@ async function askConflicts(list){
 }
 async function flush(){
   if (!cloudDoc || !ready || writing || !dirty) return;
-  const doc = cloudDoc, sent = JSON.stringify(state);
+  const doc = cloudDoc, sent = JSON.stringify(settled());
   clearTimeout(saveTimer);
   writing = true; dirty = false;
   try {
@@ -768,7 +882,7 @@ async function flush(){
 function onRemote(snap){
   /* لا نسمح بالتعديل قبل ما يجي جواب مؤكد، حتى لا نكتب فوق البيانات المحفوظة */
   if (snap.metadata.fromCache) return;
-  if (writing || dirty){ if (snap.exists) waiting = snap; return; }
+  if (writing || dirty || edited()){ if (snap.exists) waiting = snap; return; }
   let changed = false;
   if (snap.exists){
     const json = snap.data().json;
@@ -780,12 +894,15 @@ function onRemote(snap){
   }
   if (ready && !changed) return;
   const first = !ready;
-  ready = true; loadNote = ''; render();
-  if (editing){ if (current()) drawSheet(); else $('sheet').close(); }
+  ready = true; loadNote = '';
+  if (draft && partOf(state, draft)) startDraft(draft.kind, draft.id);
+  render();
+  if (editing){ if (current()) drawSheet(); else shut(); }
   if (first && account){
     const hasData = snap.exists && state.subjects.length > 0;
     if (!snap.exists || !snap.data().email){ save(); flush(); }
-    offerGuest(hasData);
+    const who = account;
+    offerGuest(hasData).then(() => { if (account === who) resume(); });
   }
   applyCatalog();
 }
@@ -811,9 +928,11 @@ async function offerGuest(cloudExists){
 }
 
 function applyCatalog(){
+  const clean = draft && !edited();
   if (!ready || !account || !syncSubjects(state.subjects, catalog)) return;
+  if (clean && partOf(state, draft)){ startDraft(draft.kind, draft.id); draft.base = ''; }
   save(); render();
-  if (editing){ if (current()) drawSheet(); else $('sheet').close(); }
+  if (editing){ if (current()) drawSheet(); else shut(); }
 }
 
 let stopGone = null, goneNote = '';
@@ -830,6 +949,7 @@ function watchDeletion(user){
 
 function useAccount(user){
   if (!user && !account){ showSync(); return; }
+  draft = null;
   stopListening?.(); stopListening = null;
   clearTimeout(saveTimer); writing = dirty = saveError = false; lastJson = ''; loadNote = accountNote = ''; rev = 0; waiting = null;
   account = user; cloudDoc = null; state = blank();
@@ -837,8 +957,8 @@ function useAccount(user){
   users = viewing = editKey = null; ideas = []; $('sheetBody').innerHTML = '';
   stopGone?.(); stopGone = null; endWipe(false);
   if (!user){ accountNote = goneNote; goneNote = ''; }
-  if ($('sheet').open) $('sheet').close();
-  if ($('confirm').open) $('confirm').close();
+  if ($('sheet').open) shut();
+  for (const id of ['confirm','leave','login']) if ($(id).open) $(id).close();
   if (!user){ loadLocal(); ready = true; render(); showSync(); return; }
   ready = false;
   const ref = web.fs.doc(web.db, 'users', user.uid);
@@ -883,29 +1003,30 @@ async function initAccount(){
       check.initializeAppCheck(fb, {provider:new check.ReCaptchaV3Provider(APPCHECK_KEY), isTokenAutoRefreshEnabled:true});
     }
     web = {au, fs:store, auth:au.getAuth(fb), db:store.getFirestore(fb)};
-    au.onAuthStateChanged(web.auth, useAccount);
+    au.onAuthStateChanged(web.auth, user => { authKnown = true; useAccount(user); });
+    drawLogin();
   } catch(e){
     /* مخالفة سياسة الصفحة توصل بحدث منفصل، فننطيها لحظة */
     await new Promise(r => setTimeout(r, 100));
     accountError = (blockedByPolicy || `${e?.name}: ${e?.message}`).slice(0, 200);
-    accountNote = 'خدمة الحسابات ما اشتغلت. الدرجات تنحفظ بهذا المتصفح فقط.'; showSync();
+    accountNote = 'خدمة الحسابات ما اشتغلت. الدرجات تنحفظ بهذا المتصفح فقط.'; showSync(); drawLogin();
   }
 }
 function pushNow(){
   if (!cloudDoc || !ready || !dirty) return;
   clearTimeout(saveTimer); dirty = false;
-  push(cloudDoc, JSON.stringify(state)).catch(()=>{});
+  push(cloudDoc, JSON.stringify(settled())).catch(()=>{});
 }
 /* لازم تنفتح النافذة مباشرة من الضغطة، حتى لا يمنعها المتصفح */
 function signIn(){
   const provider = new web.au.GoogleAuthProvider();
   provider.setCustomParameters({prompt:'select_account'});
-  accountNote = '';
+  accountNote = ''; $('loginErr').textContent = '';
   web.au.signInWithPopup(web.auth, provider).catch(e => {
     if (e.code === 'auth/popup-closed-by-user' || e.code === 'auth/cancelled-popup-request') return;
     accountNote = e.code === 'auth/popup-blocked' ? '! المتصفح منع نافذة الدخول. اسمح بالنوافذ المنبثقة وجرّب مرة ثانية.'
       : '! ما تم الدخول. إذا فاتح الرابط من داخل تطبيق، افتحه بـ Chrome أو Safari.';
-    showSync();
+    showSync(); note('loginErr', accountNote.replace(/^! /, ''));
   });
 }
 async function signOut(){
@@ -1078,7 +1199,8 @@ function renderOverview(o){
   $('btnSettings').disabled = !ready;
   $('courses').hidden = $('list').hidden = $('listTitle').hidden = !ready;
   if (!ready){
-    $('overview').innerHTML = `<div class="card">${loadNote || 'جاري تحميل درجاتك…'}</div>`;
+    $('overview').innerHTML = loadNote ? `<div class="card">${loadNote}</div>`
+      : `<div class="card center ldcard"><div class="ld small go" aria-hidden="true"><span class="ld-day"></span><span class="ld-moon"></span><span class="ld-disc"><i></i><b></b></span></div><span>جاري تحميل درجاتك…</span></div>`;
     return;
   }
   const fc = firstCourse(state.subjects, set);
@@ -1243,10 +1365,126 @@ function render(){
   const o = overall(state.subjects, state.settings);
   const hero = levels($('overview')), tubes = levels($('list'));
   renderOverview(o); renderAlerts(o); renderPlan(o); renderList(o); showSync();
+  if (booting) return;   /* ورا شاشة التحميل ما نحرّك شي */
   pour($('overview'), hero); pour($('list'), tubes);
   countTo(ready && o.all.length ? o.average : null);
   if (ready && o.all.length && !entered){ entered = true; enter(document.querySelectorAll('.cols .card,.cols .alert'), 'translateY(14px) scale(.98)', 40, 420);
-    if (!still()) document.querySelector('.orb')?.animate([{transform:'translateY(70%)'}, {transform:'none'}], {duration:900, easing:SOFT}); }
+    if (!still() && !flying) document.querySelector('.orb')?.animate([{transform:'translateY(70%)'}, {transform:'none'}], {duration:900, easing:SOFT}); }
+}
+
+/* ---------- شاشة التحميل ---------- */
+let booting = true, bootTimer = null, flying = false;
+const BOOT_MIN = 1200;   /* حتى تكمل الحركة وما تومض */
+/* نفتح الموقع لمن نعرف منو داخل ودرجاته واصلة */
+function checkBoot(){
+  if (!booting || bootTimer) return;
+  const known = hosted || !location.protocol.startsWith('http') || authKnown || accountError;
+  if ((ready && known) || loadNote) bootTimer = setTimeout(endBoot, Math.max(0, BOOT_MIN - performance.now()));
+}
+setTimeout(() => { if (booting) endBoot(); }, 9000);
+async function endBoot(){
+  if (!booting) return;
+  const load = $('load'), ld = load.querySelector('.ld'), text = load.querySelector('.ld-text');
+  const show = () => { booting = false; $('overview').innerHTML = $('list').innerHTML = ''; render(); };
+  if (still()){
+    show(); if (document.hidden) return load.remove();
+    load.style.pointerEvents = 'none';
+    load.animate([{opacity:1}, {opacity:0}], {duration:200, fill:'forwards'}).finished.finally(() => load.remove());
+    return;
+  }
+  /* القرص يهدأ على شكل الوضع الحالي: شمس أو هلال */
+  const parts = [...ld.querySelectorAll('.ld-day,.ld-moon,.ld-disc i,.ld-disc b')];
+  const from = parts.map(p => { const c = getComputedStyle(p); return {opacity:c.opacity, transform:c.transform}; });
+  ld.classList.remove('go');
+  await Promise.all(parts.map((p, i) => { const c = getComputedStyle(p);
+    return p.animate([from[i], {opacity:c.opacity, transform:c.transform}], {duration:240, easing:SOFT}).finished; })).catch(() => {});
+  /* وبعدها يطير لمكانه ببطاقة المعدل */
+  scrollTo(0, 0);
+  const home = ready && document.querySelector('.orb')?.getBoundingClientRect(), at = ld.getBoundingClientRect();
+  flying = !!home; show(); flying = false; load.classList.add('out');
+  let last;
+  if (home){
+    ld.classList.add('flat'); ld.style.transformOrigin = '0 0';
+    const to = `translate(${home.left - at.left}px,${home.top - at.top}px) scale(${home.width/at.width})`;
+    last = ld.animate([{transform:'none'}, {transform:to}], {duration:680, easing:'cubic-bezier(.77,0,.175,1)', fill:'forwards'});
+    ld.animate([{opacity:1}, {opacity:1, offset:.72}, {opacity:0}], {duration:680, fill:'forwards'});
+    document.querySelector('.orb')?.animate([{opacity:0}, {opacity:0, offset:.6}, {opacity:1}], {duration:680});
+  } else last = ld.animate([{opacity:1, transform:'none'}, {opacity:0, transform:'scale(.92)'}], {duration:320, easing:SOFT, fill:'forwards'});
+  last.finished.catch(() => {}).finally(() => load.remove());
+}
+
+/* ---------- الدخول قبل الإضافة ---------- */
+/* على الموقع: الإضافة والتعديل يحتاجون حساب. إذا خدمة الحسابات نفسها واگفة ما نقفل الدرجات */
+const guest = () => !hosted && location.protocol.startsWith('http') && !account && !accountError;
+const NEEDS_ACCOUNT = ['add','sample','oldSaai','clearExp','suggest','closeYear','reopen','import'];
+let want = null;   /* شنو كان يريد يسوي، حتى نكمله بعد الدخول */
+function drawLogin(){
+  $('loginGo').disabled = !web;
+  $('loginErr').textContent = accountError ? 'خدمة الدخول ما اشتغلت. تأكد من الإنترنت وحدّث الصفحة.' : '';
+  $('loginNote').textContent = (web || accountError ? '' : 'لحظة، خدمة الدخول دا تتجهّز… ')
+    + (state.subjects.length ? 'موادك الموجودة بهذا الجهاز نسألك تنقلها لحسابك بعد الدخول. ' : '') + PRIVACY;
+}
+function openLogin(next){
+  if ($('login').open) return;
+  want = next; drawLogin(); $('login').showModal();
+}
+function resume(){
+  const go = want; want = null;
+  if (!go || !ready || !account || $('sheet').open) return;
+  if (go.open && state.subjects.some(s => s.id === go.open)) openSubject(go.open);
+  else if (go.add) openPicker();
+}
+const locked = el => guest() && el.matches?.('input,select') && !!el.closest('#sheetBody,#plan');
+function stopGuest(e){
+  if (!locked(e.target)) return;
+  if (e.type === 'keydown' && (e.target.type === 'text' || ['Tab','Escape','Shift'].includes(e.key))) return;
+  e.preventDefault(); e.stopPropagation();
+  if (e.type === 'mousedown') return;   /* الضغطة نفسها تفتح النافذة بعدها */
+  if (e.type === 'input') e.target.value = e.target.defaultValue;
+  openLogin(editing ? {open:editing} : null);
+}
+for (const type of ['mousedown','click','keydown','beforeinput','input']) document.addEventListener(type, stopGuest, true);
+
+/* ---------- الخروج من النوافذ: زر الإغلاق، أو ضغطة برّه، أو Esc ---------- */
+const wrongInput = () => $('sheetBody').querySelector('[aria-invalid="true"]');
+/* خانات تنرسل بزر خاص (اقتراح أو قائمة المواد)، وبعدها ما انرسلت */
+const unsent = () => [...$('sheetBody').querySelectorAll('input[type=text]')].some(i => !i.dataset.path && !i.dataset.profile && i.value !== i.defaultValue);
+const unsaved = () => edited() || !!wrongInput() || unsent();
+function shut(){ draft = null; if ($('sheet').open){ shutting = true; $('sheet').close(); } }
+function askLeave(){
+  const d = $('leave'), diff = edited(), wrong = !!wrongInput();
+  $('leaveTitle').textContent = 'أكو تعديلات ما محفوظة';
+  $('leaveText').textContent = wrong ? 'أكو خانة قيمتها غلط وما تنحفظ. ارجع صحّحها، أو اطلع بدونها.'
+    : diff ? 'إذا طلعت بدون حفظ، ترجع القيم مثل ما چانت.' : 'كتبت معلومات وبعدك ما أرسلتها. إذا طلعت تضيع.';
+  $('leaveSave').hidden = !diff; $('leaveSave').textContent = wrong ? 'احفظ الباقي واطلع' : 'احفظ واطلع';
+  d.returnValue = ''; d.showModal();
+  return new Promise(res => d.addEventListener('close', () => res(d.returnValue), {once:true}));
+}
+/* يرجّع true إذا نكدر نطلع: ماكو تعديل، أو المستخدم قرر */
+async function mayLeave(){
+  if (unsaved()){
+    if ($('leave').open) return false;
+    const how = await askLeave();
+    if (how !== 'save' && how !== 'drop'){ wrongInput()?.focus(); return false; }
+    endDraft(how === 'save');
+  } else endDraft(true);
+  return true;
+}
+async function leave(d){
+  if (d.id === 'sheet'){ if (await mayLeave()) shut(); }
+  else if (d.id === 'wipe') endWipe(false);
+  else { if (d.id === 'login') want = null; d.close(d.id === 'leave' ? 'back' : 'no'); }
+}
+let pressed = null;
+document.addEventListener('pointerdown', e => { pressed = e.target; }, true);
+for (const d of document.querySelectorAll('dialog')){
+  d.addEventListener('cancel', e => { if (e.target === d){ e.preventDefault(); leave(d); } });
+  /* لازم الضغطة تبدأ وتنتهي برّه، حتى تحديد النص ما يسد النافذة */
+  d.addEventListener('click', e => {
+    if (e.target !== d || pressed !== d) return;
+    const b = d.getBoundingClientRect();
+    if (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom) leave(d);
+  });
 }
 
 /* ---------- نافذة المادة ---------- */
@@ -1256,7 +1494,7 @@ const numField = (label, path, value, lo, hi, extra='') => field(label, path, va
 const options = (list, sel) => list.map(([v,t])=>`<option value="${v}" ${v===sel?'selected':''}>${t}</option>`).join('');
 
 function openSubject(id){
-  editing = id; $('sheet').dataset.view = ''; drawSheet();
+  editing = id; $('sheet').dataset.view = ''; startDraft('subject', id); drawSheet();
   if (!$('sheet').open) $('sheet').showModal();
   $('sheet').scrollTop = 0;
 }
@@ -1368,6 +1606,7 @@ const PROFILE_FIELDS = [['name','الاسم',''], ['stage','المرحلة ال�
   ['college','الكلية',''], ['dept','القسم',''], ['year','السنة الدراسية','مثلاً: 2026–2027']];
 function openProfile(){
   editing = null;
+  if (draft?.kind !== 'profile') startDraft('profile');
   const p = state.profile;
   $('sheet').dataset.view = 'profile';
   $('sheetTitle').textContent = 'الملف الشخصي';
@@ -1397,6 +1636,7 @@ async function setPhoto(file){
 /* ---------- الخصوصية وحذف الحساب ---------- */
 function openPrivacy(){
   editing = null;
+  draft = null; markDone();
   $('sheet').dataset.view = 'privacy';
   $('sheetTitle').textContent = 'الخصوصية';
   $('sheetBody').innerHTML = `<div class="card">
@@ -1415,6 +1655,7 @@ function openPrivacy(){
 }
 function openErase(){
   editing = null;
+  draft = null; markDone();
   $('sheet').dataset.view = 'erase';
   $('sheetTitle').textContent = 'حذف الحساب';
   $('sheetBody').innerHTML = `<div class="card">
@@ -1473,6 +1714,7 @@ function openPicker(){
   editing = null;
   const boxes = ['sugName','sugTeacher','sugUnits'];
   const typed = $('sheet').dataset.view === 'picker' ? boxes.map(id => $(id)?.value) : [];
+  draft = null; markDone();
   $('sheet').dataset.view = 'picker';
   $('sheetTitle').textContent = 'إضافة مادة إلى ' + COURSE[course];
   const chosen = $('pick')?.value;
@@ -1518,7 +1760,7 @@ async function sendIdea(button){
       result = 'وصل اقتراحك لمدير الموقع.'; good = true; break;
     }
   } catch(e){ result = 'ما انرسل. تأكد من الإنترنت.'; }
-  if (good && $('sugName')) $('sugName').value = $('sugTeacher').value = '';
+  if (good && $('sugName')){ $('sugName').value = $('sugTeacher').value = ''; $('sugUnits').value = $('sugUnits').defaultValue; }
   button.disabled = false; note('sugMsg', result, good);
 }
 function createSubject(extra){
@@ -1656,6 +1898,7 @@ function cleanIdea(key, raw){
 }
 async function openAdmin(){
   editing = viewing = editKey = null; adminTab = 'users';
+  draft = null; markDone();
   $('sheet').dataset.view = 'admin';
   $('sheetTitle').textContent = 'لوحة الآدمن';
   $('sheetBody').innerHTML = '<div class="card">جاري التحميل…</div>';
@@ -1748,6 +1991,7 @@ function drawUser(u){
 function openSettings(){
   editing = null;
   $('sheet').dataset.view = '';
+  startDraft('settings');
   const set = state.settings;
   $('sheetTitle').textContent = 'الإعدادات';
   $('sheetBody').innerHTML = `<div class="card rows">
@@ -1800,7 +2044,7 @@ async function importData(file){
       if (skipped && !allowed.length){ $('err').textContent = 'مواد هذي النسخة مو بقائمة مدير الموقع، فما انسترجعت.'; return; }
     }
     if ((state.subjects.length || Object.values(state.profile).some(Boolean)) && !await ask('الاسترجاع يستبدل كل المواد والإعدادات الحالية.' + (skipped ? ` و ${skipped} من مواد النسخة مو بالقائمة وما راح تنضاف.` : ''), 'استبدال')) return;
-    state = data; save(); applyCatalog(); $('sheet').close();
+    draft = null; state = data; save(); applyCatalog(); shut();
   } catch(e){ $('err').textContent = 'هذا الملف مو نسخة احتياطية صالحة. ما تغيّر شي.'; }
 }
 
@@ -1831,7 +2075,16 @@ function addSubject(){
 document.addEventListener('click', async e=>{
   const b = e.target.closest('button'); if (!b) return;
   const d = b.dataset, s = editing && current();
+  if (guest() && NEEDS_ACCOUNT.includes(d.act)) return openLogin(d.act==='add' ? {add:true} : editing ? {open:editing} : null);
+  /* أزرار تطلّعك من النافذة الحالية: نفس فحص الخروج */
+  if ($('sheet').open && ['switch','signout','admin','privacy','erase'].includes(d.act)){
+    if (unsaved() && !await mayLeave()) return;
+    if ($('sheet').dataset.view === 'profile') openProfile();
+  }
   if (b.id==='btnTheme') switchTheme();
+  else if (d.close !== undefined) leave(b.closest('dialog'));
+  else if (d.leave) $('leave').close(d.leave);
+  else if (b.id==='loginGo') signIn();
   else if (b.id==='btnSettings') openSettings();
   else if (b.id==='btnProfile') openProfile();
   else if (d.act==='custom'){ if (isAdmin) createSubject(); }
@@ -1873,7 +2126,7 @@ document.addEventListener('click', async e=>{
   else if (d.act==='pickPhoto') $('photo').click();
   else if (d.act==='removePhoto'){ state.profile.photo = ''; save(); openProfile(); }
   else if (d.act==='switch'){ pushNow(); signIn(); }
-  else if (b.id==='btnDone') $('sheet').close();
+  else if (b.id==='btnDone'){ if (!wrongInput() && !unsent()) endDraft(true); leave($('sheet')); }
   else if (b.id==='btnAccount' || d.act==='signin') signIn();
   else if (d.act==='signout') signOut();
   else if (d.course){
@@ -1886,7 +2139,7 @@ document.addEventListener('click', async e=>{
   else if (d.act==='oldSaai'){ s.mode = 'detail'; save(); drawSheet(); }
   else if (d.act==='clearExp'){ s.expected = null; save(); updateSheet(); }
   else if (d.act==='delete'){
-    if (await ask(`تحذف مادة "${s.name}" نهائياً؟`)){ state.subjects = state.subjects.filter(x=>x.id!==s.id); save(); $('sheet').close(); }
+    if (await ask(`تحذف مادة "${s.name}" نهائياً؟`)){ draft = null; state.subjects = state.subjects.filter(x=>x.id!==s.id); save(); shut(); }
   }
   else if (d.act==='suggest'){
     const ids = suggestRetake(state.subjects, state.settings);
@@ -1942,8 +2195,10 @@ $('plan').addEventListener('change', e=>{
 });
 $('sheet').addEventListener('close', ()=>{
   /* حدث الإغلاق يوصل متأخر؛ إذا النافذة انفتحت من جديد ما نلمسها */
-  if ($('sheet').open) return;
-  editing = null;
+  if ($('sheet').open){ shutting = false; return; }
+  /* بعض المتصفحات تسد النافذة بالقوة (زر الرجوع): نرجّعها ونسأل */
+  if (!shutting && unsaved()){ $('sheet').showModal(); leave($('sheet')); return; }
+  shutting = false; draft = null; editing = null;
   if ($('sheet').dataset.view === 'admin'){ lockAdmin(); $('sheetBody').innerHTML = ''; }
   $('sheet').dataset.view = '';
   render();
@@ -1953,11 +2208,12 @@ $('wipeForm').addEventListener('submit', e=>{ e.preventDefault(); checkPassword(
 $('wipe').addEventListener('close', ()=>{ if (!$('wipe').open) endWipe(false); });
 
 document.addEventListener('visibilitychange', ()=>{ if (document.hidden) flush(); });
-window.addEventListener('beforeunload', e => { if (cloudDoc && (dirty || writing)) e.preventDefault(); });
+window.addEventListener('beforeunload', e => { if ((cloudDoc && (dirty || writing)) || ($('sheet').open && unsaved())) e.preventDefault(); });
 /* بدون حساب: تبويب ثاني عدّل البيانات، فنقراها حتى ما نكتب فوقها */
 window.addEventListener('storage', e => {
   if (cloudDoc || hosted || !ready || (e.key !== KEY && e.key !== null)) return;
-  state = blank(); loadLocal(); refresh();
+  if (edited()) return;
+  state = blank(); loadLocal(); if (draft && partOf(state, draft)) startDraft(draft.kind, draft.id); refresh();
 });
 initStore();
 initExtras();
