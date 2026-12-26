@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl" data-theme="dark">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-G3iCZEXSQuQGJXRHZwiGNHi8n2gnhNjwZHnpFdUsu6M=' 'sha256-4Lj+G5PoDUmSjoZdb2g++gFCCJ1eYGZGS0nfC83CsjM=' 'sha256-cfenp5T4yP4OdppfR54hsAMuaa37uaBimvT0w9KbpEU=' https://www.gstatic.com https://apis.google.com; style-src 'unsafe-inline'; font-src 'self'; manifest-src 'self'; img-src 'self' data: https://*.googleusercontent.com; connect-src https://*.googleapis.com; frame-src https://moaddali-2c8fc.firebaseapp.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-G3iCZEXSQuQGJXRHZwiGNHi8n2gnhNjwZHnpFdUsu6M=' 'sha256-4Lj+G5PoDUmSjoZdb2g++gFCCJ1eYGZGS0nfC83CsjM=' 'sha256-rJeMAjP6iz0QTp9glNYCYnHWdv+zH2RoOPWn3/nOkpc=' https://www.gstatic.com https://apis.google.com; style-src 'unsafe-inline'; font-src 'self'; manifest-src 'self'; img-src 'self' data: https://*.googleusercontent.com; connect-src https://*.googleapis.com; frame-src https://moaddali-2c8fc.firebaseapp.com; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#211f29">
@@ -1103,7 +1103,10 @@ function drawIcon(){
    كروم وأخواته ينطون نافذة تنزيل جاهزة. الباقي (آيفون، سفاري، فايرفوكس) ما بيهم، فنشرح الخطوات */
 const HIDE_APP = 'muaddali-app-card';
 let installer = null, installed = false;
-const isApp = () => ['standalone','minimal-ui','window-controls-overlay'].some(m => matchMedia(`(display-mode:${m})`).matches) || navigator.standalone === true;
+/* نسخة الـ APK تفتح الموقع بـ ?app=1، لأن متصفح سامسونگ ما يخبرنا إنه فاتحنا كتطبيق */
+let inApk = false;
+try { if (new URLSearchParams(location.search).get('app') === '1') sessionStorage.setItem('muaddali-apk', '1'); inApk = sessionStorage.getItem('muaddali-apk') === '1'; } catch(e){}
+const isApp = () => inApk || ['standalone','minimal-ui','window-controls-overlay'].some(m => matchMedia(`(display-mode:${m})`).matches) || navigator.standalone === true;
 const canInstall = () => !hosted && location.protocol.startsWith('http') && !installed && !isApp();
 const onApple = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 function drawAppCard(){
@@ -1131,8 +1134,15 @@ async function installApp(){
   drawAppCard();
 }
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installer = e; drawAppCard(); });
-window.addEventListener('appinstalled', () => { installed = true; installer = null; drawAppCard(); if ($('install').open) $('install').close(); document.querySelector('#sheetBody [data-act=install]')?.remove(); });
+function markInstalled(){
+  installed = true; installer = null; drawAppCard();
+  if ($('install').open) $('install').close();
+  document.querySelector('#sheetBody [data-act=install]')?.remove();
+}
+window.addEventListener('appinstalled', markInstalled);
 drawAppCard();
+/* إذا الـ APK منزّل على التليفون، المتصفح نفسه يگولنا (related_applications بملف manifest) */
+navigator.getInstalledRelatedApps?.().then(a => { if (a.length) markInstalled(); }).catch(() => {});
 async function initExtras(){
   if (!hosted) return;
   claude.use('downloads').then(d=>downloads=d, ()=>{});
