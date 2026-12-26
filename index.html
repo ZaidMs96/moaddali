@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl" data-theme="dark">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-G3iCZEXSQuQGJXRHZwiGNHi8n2gnhNjwZHnpFdUsu6M=' 'sha256-4Lj+G5PoDUmSjoZdb2g++gFCCJ1eYGZGS0nfC83CsjM=' 'sha256-rJeMAjP6iz0QTp9glNYCYnHWdv+zH2RoOPWn3/nOkpc=' https://www.gstatic.com https://apis.google.com; style-src 'unsafe-inline'; font-src 'self'; manifest-src 'self'; img-src 'self' data: https://*.googleusercontent.com; connect-src https://*.googleapis.com; frame-src https://moaddali-2c8fc.firebaseapp.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-G3iCZEXSQuQGJXRHZwiGNHi8n2gnhNjwZHnpFdUsu6M=' 'sha256-4Lj+G5PoDUmSjoZdb2g++gFCCJ1eYGZGS0nfC83CsjM=' 'sha256-QIVWWA1g4/9f8gHWDGFAKq7kYB53Oa5hfKbyiyAWSjY=' https://www.gstatic.com https://apis.google.com; style-src 'unsafe-inline'; font-src 'self'; manifest-src 'self'; img-src 'self' data: https://*.googleusercontent.com; connect-src https://*.googleapis.com; frame-src https://moaddali-2c8fc.firebaseapp.com; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#211f29">
@@ -226,7 +226,10 @@ button.primary::after{content:"";position:absolute;inset:-20% auto -20% 0;width:
 /* قائمة الإعدادات: صف لكل خيار، والعنوان مقابل الخانة */
 .rows{padding-block:.35rem}
 .rows label{display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding:.7rem 0;font-size:.9375rem;color:var(--text)}
-.rows label+label{border-top:1px solid var(--line)}
+.rows label+label,.fixed-row+.fixed-row,.fixed-note+label{border-top:1px solid var(--line)}
+.fixed-row{display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding:.7rem 0;min-height:44px;font-size:.9375rem}
+.fixed-row strong{font-size:1.125rem}
+.fixed-note{margin:0;padding:0 0 .8rem;font-size:.875rem}
 .rows input[type=text],.rows select{width:11.5rem;flex:none;margin:0;text-align:center}
 .err{color:var(--bad);font-size:.875rem;min-height:1.3em;margin:.4rem 0 0}
 .err:empty{min-height:0;margin:0}
@@ -742,11 +745,18 @@ const isId = v => typeof v === 'string' && /^[a-z0-9]{1,12}$/.test(v);
 /* مادة قديمة بمكوّنات ما انكتبت بيها أي درجة: ما بيها شي ينحسب، فتصير سعي مباشر فارغ */
 const emptyDetail = s => s.mode !== 'direct' && typeof s.direct !== 'number'
   && !(Array.isArray(s.comps) && s.comps.some(c => Array.isArray(c?.scores) && c.scores.some(v => typeof v === 'number')));
+/* ---------- نظام الدرجات: درجة النجاح والمعدل المطلوب، قيمة وحدة للكل ----------
+   تجي من config/grades بالسيرفر، وقواعد السيرفر ما تقبل تغييرها إلا من حساب Google مال الآدمن. النسخة بالمتصفح بس حتى ما تتبدل الأرقام قدام العين */
+const SYSTEM_KEY = 'muaddali-system', onSite = location.protocol.startsWith('http') && typeof window.claude?.use !== 'function';
+const mark = (v, def) => typeof v === 'number' && v >= 0 && v <= 100 ? v : def;
+const readSystem = d => ({pass:mark(d?.pass, 60), target:mark(d?.target, 70)});
+let system = readSystem();
+if (onSite) try { system = readSystem(JSON.parse(localStorage.getItem(SYSTEM_KEY))); } catch(e){}
 /* يقبل البيانات المخزّنة أو المستوردة فقط بالشكل المتوقع */
 function sanitize(d){
   const num = (v,lo,hi,def) => typeof v==='number' && v>=lo && v<=hi ? v : def;
   if (!d || !Array.isArray(d.subjects)) throw new Error('bad');
-  const pass = num(d.settings?.pass, 0, 100, 60), target = num(d.settings?.target, 0, 100, 70);
+  const {pass, target} = onSite ? system : readSystem(d.settings);
   const keep = id => isId(id) ? id : uid();
   const text = (v, def) => typeof v === 'string' ? v.slice(0,120) : def;
   const profile = emptyProfile(), p = d.profile || {};
@@ -769,7 +779,7 @@ function sanitize(d){
 }
 
 const emptyProfile = () => ({name:'', stage:'', university:'', college:'', dept:'', year:'', photo:''});
-const blank = () => ({settings:{pass:60,target:70,basis:'first',n1:7,n2:6,closed:false}, subjects:[], profile:emptyProfile()});
+const blank = () => ({settings:{...system,basis:'first',n1:7,n2:6,closed:false}, subjects:[], profile:emptyProfile()});
 let state = blank();
 let course = 1, editing = null;
 /* ---------- التخزين: داخل Claude حسابه، وعلى الموقع حساب Google إذا سجّل دخوله، وإلا هذا المتصفح ---------- */
@@ -838,10 +848,14 @@ function startDraft(kind, id){
   draft.was = JSON.stringify(partOf(state, draft)); draft.base = JSON.stringify(state);
   markDone();
 }
-const edited = () => { const p = draft && partOf(state, draft); return !!p && JSON.stringify(p) !== draft.was; };
+const partEdited = () => { const p = draft && partOf(state, draft); return !!p && JSON.stringify(p) !== draft.was; };
+/* أرقام النظام اللي دا يكتبها الآدمن بالإعدادات: منفصلة عن بيانات حسابه */
+let sysEdit = null;
+const systemEdited = () => draft?.kind === 'settings' && !!sysEdit && !same(sysEdit, system);
+const edited = () => partEdited() || systemEdited();
 /* الحالة بدون المسودة: هي بس اللي تروح للسيرفر أو للمتصفح */
 function settled(){
-  if (!edited()) return state;
+  if (!partEdited()) return state;
   const copy = JSON.parse(JSON.stringify(state)); putPart(copy, draft); return copy;
 }
 /* وصلت نسخة جديدة من السيرفر والنافذة مفتوحة: نقارن وياها من هسه */
@@ -851,7 +865,8 @@ function rebase(server){
   draft.base = JSON.stringify(settled());
 }
 function endDraft(keep){
-  const d = draft, diff = edited(); draft = null;
+  const d = draft, diff = partEdited(), sys = systemEdited() ? sysEdit : null; draft = sysEdit = null;
+  if (sys && keep) saveSystem(sys);
   if (diff && keep) save();
   else if (diff){ putPart(state, d); if (d.kind === 'subject') course = current()?.course ?? course; }
   if (waiting && !writing && !dirty){ const snap = waiting; waiting = null; if ((snap.data().rev ?? Infinity) > rev) onRemote(snap); }
@@ -977,6 +992,40 @@ function applyCatalog(){
   if (editing){ if (current()) drawSheet(); else shut(); }
 }
 
+/* تغيّرت القيم عند الآدمن: تتحدث عند الكل، بدون ما نحفظ شي بحساب أحد */
+function applySystem(data){
+  const next = readSystem(data);
+  try { localStorage.setItem(SYSTEM_KEY, JSON.stringify(next)); } catch(e){}
+  if (same(next, system)) return;
+  const old = system; system = next;
+  if (sysEdit) for (const key of ['pass','target']) if (sysEdit[key] === old[key]){
+    sysEdit[key] = next[key];
+    const el = document.querySelector(`#sheetBody [data-path=${key}]`); if (el && document.activeElement !== el) el.value = fmt(next[key]);
+  }
+  Object.assign(state.settings, next);
+  if (draft){
+    if (draft.kind === 'settings') draft.was = JSON.stringify({...JSON.parse(draft.was), ...next});
+    draft.base = JSON.stringify(settled());
+  }
+  users?.forEach(u => u.data && Object.assign(u.data.settings, next));
+  for (const key of ['pass','target']) document.querySelectorAll(`[data-system=${key}]`).forEach(el => el.textContent = fmt(next[key]));
+  if (draft) markDone();
+  render();
+  if (editing && current() && !edited()) drawSheet();
+  drawAdmin();
+}
+async function saveSystem(next){
+  accountNote = '';
+  try { await web.fs.setDoc(docRef('config','grades'), next); }
+  catch(e){ accountNote = '! ما انحفظت درجة النجاح والمعدل المطلوب. تأكد من الإنترنت وجرّب مرة ثانية.'; }
+  showSync();
+}
+function watchSystem(){
+  web.fs.onSnapshot(docRef('config', 'grades'), snap => {
+    if (snap.exists() || !snap.metadata.fromCache) applySystem(snap.data());
+  }, () => {});
+}
+
 let stopGone = null, goneNote = '';
 function watchDeletion(user){
   stopGone = web.fs.onSnapshot(docRef('deleted', user.uid), async snap => {
@@ -991,7 +1040,7 @@ function watchDeletion(user){
 
 function useAccount(user){
   if (!user && !account){ showSync(); return; }
-  draft = null;
+  draft = sysEdit = null;
   stopListening?.(); stopListening = null;
   clearTimeout(saveTimer); writing = dirty = saveError = false; lastJson = ''; loadNote = accountNote = ''; rev = 0; waiting = null;
   account = user; cloudDoc = null; state = blank();
@@ -1027,6 +1076,7 @@ function useAccount(user){
   web.fs.getDoc(web.fs.doc(web.db, 'adminOnly', 'state')).then(snap => {
     if (account !== user) return;
     isAdmin = true; hasKey = snap.exists(); render();
+    if ($('sheet').open && draft?.kind === 'settings' && !edited()) openSettings();
     if ($('sheet').open && $('sheet').dataset.view === 'profile') openProfile();
   }, () => {});
   stopListening = web.fs.onSnapshot(ref, {includeMetadataChanges:true},
@@ -1046,7 +1096,7 @@ async function initAccount(){
     }
     web = {au, fs:store, auth:au.getAuth(fb), db:store.getFirestore(fb), app};
     au.onAuthStateChanged(web.auth, user => { authKnown = true; useAccount(user); });
-    drawLogin(); catchReset();
+    watchSystem(); drawLogin(); catchReset();
   } catch(e){
     /* مخالفة سياسة الصفحة توصل بحدث منفصل، فننطيها لحظة */
     await new Promise(r => setTimeout(r, 100));
@@ -2125,15 +2175,18 @@ function drawUser(u){
 }
 
 /* ---------- الإعدادات ---------- */
+const fixedRow = (label, key) => `<div class="fixed-row"><span>${label}</span><strong class="num" data-system="${key}">${fmt(system[key])}</strong></div>`;
 function openSettings(){
   editing = null;
   $('sheet').dataset.view = '';
-  startDraft('settings');
+  startDraft('settings'); sysEdit = onSite && isAdmin ? {...system} : null; markDone();
   const set = state.settings;
   $('sheetTitle').textContent = 'الإعدادات';
   $('sheetBody').innerHTML = `<div class="card rows">
-      ${numField('درجة النجاح بالمادة','pass',set.pass,0,100)}
-      ${numField('المعدل المطلوب لعبور السنة','target',set.target,0,100)}
+      ${onSite && !isAdmin ? fixedRow('درجة النجاح بالمادة','pass') + fixedRow('المعدل المطلوب لعبور السنة','target')
+          + '<p class="muted fixed-note">يحددهن مدير الموقع، ونفسهن للكل.</p>'
+        : numField('درجة النجاح بالمادة','pass',set.pass,0,100) + numField('المعدل المطلوب لعبور السنة','target',set.target,0,100)
+          + (onSite ? '<p class="muted fixed-note">إنت بس تگدر تغيّر هالرقمين. من تحفظهن يتغيّرن عند كل المستخدمين.</p>' : '')}
       ${numField('مواد الكورس الأول','n1',set.n1,0,30)}
       ${numField('مواد الكورس الثاني','n2',set.n2,0,30)}
       <label>رسوب الكورس الأول يُحسب<select data-basis>${options([['first','من الدور الأول'],['final','بعد الدور الثاني']], set.basis)}</select></label>
@@ -2307,6 +2360,7 @@ $('sheetBody').addEventListener('input', e=>{
   const bad = v===null || !(v>=lo && v<=hi) || (whole && !Number.isInteger(v));
   el.setAttribute('aria-invalid', bad);
   $('err').textContent = bad ? `اكتب ${whole ? 'عدد صحيح' : 'رقم'} بين ${lo} و ${hi}.` : '';
+  if (onSite && (el.dataset.path === 'pass' || el.dataset.path === 'target')){ if (!bad && sysEdit){ sysEdit[el.dataset.path] = v; markDone(); } return; }
   if (!bad){ state.settings[el.dataset.path] = v; state.settings.closed = false; save(); }
 });
 $('sheetBody').addEventListener('change', async e=>{
